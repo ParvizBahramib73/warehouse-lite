@@ -10,7 +10,7 @@ for (const file of ['index.html', 'app.css', 'sw.js', 'manifest.webmanifest']) {
   await cp(new URL(file, root), new URL(file, dist));
 }
 
-for (const directory of ['src', 'icons']) {
+for (const directory of ['src', 'icons', 'admin-preview']) {
   await cp(new URL(`${directory}/`, root), new URL(`${directory}/`, dist), { recursive: true });
 }
 
