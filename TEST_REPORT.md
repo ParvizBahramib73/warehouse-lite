@@ -91,3 +91,14 @@ Date: 2026-11-23
 - Fallback: download the PNG and share the invoice summary text or copy it for manual attachment.
 - PDF remains available through the browser print/save-as-PDF flow; direct PDF file sharing is not implemented in this increment.
 - Automated invoice-share tests cover payment allocation, branded text, item details and void-invoice labelling.
+
+## Release v0.2.9: customer-first workflow + atomic batch purchases
+## v0.2.9 — درخواست‌های علی (۲۹ نوامبر ۲۰۲۶)
+
+- کالای جدید فقط **یک واحد** برای موجودی، خرید و فروش دارد: کیلو، عدد، بسته، حلب، کارتن یا واحد دلخواه. فیلدهای تبدیل بسته/کارتن/حلب از فرم کالای جدید حذف شده‌اند. برای جلوگیری از خراب‌شدن سندهای قدیمی، محصولات قبلی همچنان با واحدها و تبدیل‌های ثبت‌شده‌شان سازگار می‌مانند.
+- خرید چندقلمی از **یک تأمین‌کننده** در یک تراکنش اتمیک؛ هر قلم انقضا و سری خرید مستقل، یک چک اختیاری به جمع خرید.
+- مسیر فروش مشتری‌محور: همه مشتریان و جست‌وجو، حساب اختصاصی با مانده قبلی، فاکتورهای قبلی، گردش بدهکار/بستانکار، دریافت‌ها و مرجوعی‌ها. افزودن کالا از کاتالوگ موجودی واقعی و قیمت ثبت‌شده.
+- فیلد نشانی مشتری قابل ثبت و اصلاح است؛ در چاپ فاکتور و تصویر اشتراک، تلفن و نشانیِ ثبت‌شده هنگام فروش درج می‌شوند تا سند قدیمی بعد از ویرایش اطلاعات مشتری تغییر نکند.
+- نام دیتابیس IndexedDB و schema بدون مهاجرت باقی مانده است. **هیچ داده‌ای خودکار حذف نمی‌شود**؛ کاربر می‌تواند داده تست را خودش پاک کند. قابلیت لایسنس آزمایشی PR #3 در این انتشار ادغام نشده است.
+
+Verification gate: CI tests/build plus real Android smoke test and backup restore (separately recorded).

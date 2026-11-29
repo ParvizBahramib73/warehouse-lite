@@ -14,6 +14,7 @@ test('creator link exists only in Settings > Support, never global sidebar or fo
 test('purchase expiry remains per supplier lot, and app exposes the same Persian calendar',()=>{
  const data=read('src/data.js'),app=read('src/app.js');
  assert.match(data,/const row=\{id,createdAt:now,productId:p\.id,productName:p\.name,supplierId:s\.id/);
+ assert.match(data,/unitLabel:unitLabel\(p,input\.unit\)/);
  assert.match(data,/remainingBase:qty\.base,unitPrice,total,paymentKind,expiryDate/);
  assert.match(app,/تاریخ انقضای همین سری خرید/);
  assert.match(app,/parseJalaliDate/);

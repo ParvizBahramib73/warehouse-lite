@@ -1,5 +1,5 @@
 import {buildReturnPlan,creditedForSale} from './returns.js';
-import {asInteger,asPositiveInteger,asDecimalMilli,parseBaseQuantity,lineTotal,validateSaleLines,pricePerBaseUnit,valueForQuantity,calcSuggestedPrice,validDate,tehranDate,isoNow,makeId,invoiceOutstanding,unitOptions} from './domain.js';
+import {asInteger,asPositiveInteger,asDecimalMilli,parseBaseQuantity,lineTotal,validateSaleLines,pricePerBaseUnit,valueForQuantity,calcSuggestedPrice,validDate,tehranDate,isoNow,makeId,invoiceOutstanding,unitOptions,SIMPLE_UNIT_CHOICES,unitLabel} from './domain.js';
 // Fresh v0.2 IRR database for the main application; never reuse the legacy toman database.
 // The earlier v0.1.8 and v0.2 preview stores are intentionally untouched.
 export const DB_NAME='warehouse-lite-v02-irr';
@@ -21,7 +21,20 @@ export function openDb(){return new Promise((resolve,reject)=>{
 export async function readAll(db){const tx=db.transaction(TABLES,'readonly');const rows=await Promise.all(TABLES.map(t=>req(tx.objectStore(t).getAll())));return Object.fromEntries(TABLES.map((t,i)=>[t,rows[i]]));}
 export async function addRecord(db,table,input){if(!['products','suppliers','customers'].includes(table))throw new Error('نوع اطلاعات نامعتبر.');
   const now=isoNow();let row;
-  if(table==='products'){
+  if(table==='products' && input.simpleUnit===true){
+    const chosen=String(input.unitChoice||'');
+    if(!SIMPLE_UNIT_CHOICES.some(([key])=>key===chosen))throw new Error('واحد کالا معتبر نیست.');
+    const customUnitName=chosen==='custom'?String(input.customUnitName||'').trim():'';
+    if(chosen==='custom'&&(!customUnitName||customUnitName.length>30||/[<>]/.test(customUnitName)))throw new Error('نام واحد دلخواه باید بین ۱ تا ۳۰ حرف باشد.');
+    const kind=chosen==='kg'?'gram':'piece';
+    const primaryUnit=chosen==='custom'?'piece':chosen;
+    const unitConfigs={pack:chosen==='pack'?1:0,carton:chosen==='carton'?1:0,can:chosen==='can'?1:0};
+    const lowBase=asInteger(input.lowBase||0,'حد موجودی');
+    const replacementPrice=asInteger(input.replacementPrice||0,'قیمت جایگزینی');
+    const salePrice=asInteger(input.salePrice??calcSuggestedPrice(replacementPrice),'قیمت فروش');
+    row={id:makeId(),createdAt:now,name:validName(input.name,'کالا'),code:String(input.code||'').trim().slice(0,30),category:String(input.category||'').slice(0,60),
+      kind,primaryUnit,unitConfigs,packBase:unitConfigs.pack,simpleUnit:true,customUnitName,lowBase,stockBase:0,lastBuyPrice:0,replacementPrice,salePrice,imageData:input.imageData||'',updatedAt:now};
+  }else if(table==='products'){
     const kind=input.kind;if(!['piece','gram'].includes(kind))throw new Error('واحد پایه نامعتبر.');
     const unitConfigs={};for(const k of ['pack','carton','can'])unitConfigs[k]=asInteger(input.unitConfigs?.[k]||0,'مقدار واحد');
     const primaryUnit=String(input.primaryUnit|| (kind==='gram'?'kg':'piece'));
@@ -30,8 +43,18 @@ export async function addRecord(db,table,input){if(!['products','suppliers','cus
     const lowBase=asInteger(input.lowBase||0,'حد موجودی');const replacementPrice=asInteger(input.replacementPrice||0,'قیمت جایگزینی');const salePrice=asInteger(input.salePrice??calcSuggestedPrice(replacementPrice),'قیمت فروش');
     row={id:makeId(),createdAt:now,name:validName(input.name,'کالا'),code:String(input.code||'').trim().slice(0,30),category:String(input.category||'').slice(0,60),kind,primaryUnit,packBase:unitConfigs.pack,unitConfigs,lowBase,stockBase:0,lastBuyPrice:0,replacementPrice,salePrice,imageData:input.imageData||'',updatedAt:now};
   }else if(table==='suppliers')row={id:makeId(),createdAt:now,name:validName(input.name,'تأمین‌کننده'),phone:phone(input.phone)};
-  else row={id:makeId(),createdAt:now,name:validName(input.name,'مشتری'),phone:phone(input.phone),district:String(input.district||'').slice(0,100),visitDay:String(input.visitDay||'').slice(0,20),note:String(input.note||'').slice(0,250)};
+  else row={id:makeId(),createdAt:now,name:validName(input.name,'مشتری'),phone:phone(input.phone),address:String(input.address||'').trim().slice(0,250),district:String(input.district||'').slice(0,100),visitDay:String(input.visitDay||'').slice(0,20),note:String(input.note||'').slice(0,250)};
   const tx=db.transaction(table,'readwrite');const done=completed(tx);tx.objectStore(table).add(row);await done;return row;
+}
+export async function updateCustomer(db,input){
+  const tx=db.transaction('customers','readwrite');const done=completed(tx);
+  try{
+    const customer=await req(tx.objectStore('customers').get(input.id));
+    if(!customer)throw new Error('مشتری یافت نشد.');
+    const updated={...customer,name:validName(input.name,'مشتری'),phone:phone(input.phone),address:String(input.address||'').trim().slice(0,250),
+      district:String(input.district||'').slice(0,100),visitDay:String(input.visitDay||'').slice(0,20),note:String(input.note||'').slice(0,250),updatedAt:isoNow()};
+    tx.objectStore('customers').put(updated);await done;return updated;
+  }catch(e){abort(tx);await done.catch(()=>{});throw e;}
 }
 export async function updateProduct(db,input){const tx=db.transaction(['products','priceHistory'],'readwrite');const done=completed(tx);
   try{
@@ -63,7 +86,7 @@ export async function addPurchase(db,input){
     const lastBuyPrice=pricePerBaseUnit(p,unitPrice,input.unit);const nextStock=p.stockBase+qty.base;if(!Number.isSafeInteger(nextStock))throw new Error('موجودی بیش از حد بزرگ است.');
     const paymentKind=String(input.paymentKind||'cash');if(!['cash','transfer','credit','check'].includes(paymentKind))throw new Error('روش پرداخت نامعتبر.');
     const expiryDate=dateInput(input.expiryDate,'تاریخ انقضا');const id=makeId(),now=isoNow();
-    const row={id,createdAt:now,productId:p.id,productName:p.name,supplierId:s.id,supplierName:s.name,unit:input.unit,quantity:String(input.quantity),quantityBase:qty.base,remainingBase:qty.base,unitPrice,total,paymentKind,expiryDate};
+    const row={id,createdAt:now,productId:p.id,productName:p.name,supplierId:s.id,supplierName:s.name,unit:input.unit,unitLabel:unitLabel(p,input.unit),quantity:String(input.quantity),quantityBase:qty.base,remainingBase:qty.base,unitPrice,total,paymentKind,expiryDate};
     let next={...p,stockBase:nextStock,lastBuyPrice,updatedAt:now};
     // Replacement is user-managed. Seed only on the first purchase.
     if(!p.replacementPrice){next.replacementPrice=lastBuyPrice;next.salePrice=calcSuggestedPrice(lastBuyPrice,asInteger(input.marginBps??1000));}
@@ -76,6 +99,70 @@ export async function addPurchase(db,input){
     await done;return id;
   }catch(e){abort(tx);await done.catch(()=>{});throw e;}
 }
+/** One supplier invoice with many independent purchase lots; one ACID transaction.
+ * A supplier cheque covers the entire batch once, not one cheque per item.
+ */
+export async function addPurchaseBatch(db,input){
+  const lines=input.lines;
+  if(!Array.isArray(lines)||lines.length<1||lines.length>50)throw new Error('در هر خرید ۱ تا ۵۰ قلم کالا مجاز است.');
+  const paymentKind=String(input.paymentKind||'cash');
+  if(!['cash','transfer','credit','check'].includes(paymentKind))throw new Error('روش پرداخت نامعتبر.');
+  let chequeNo='',chequeDueDate='',chequeIssueDate='',chequeBank='';
+  if(paymentKind==='check'){
+    chequeNo=validName(input.chequeNo,'شماره چک');
+    chequeDueDate=dateInput(input.chequeDueDate,'سررسید چک');
+    if(!chequeDueDate)throw new Error('سررسید چک الزامی است.');
+    chequeIssueDate=dateInput(input.chequeIssueDate,'تاریخ چک');
+    chequeBank=String(input.chequeBank||'').slice(0,80);
+  }
+  const ids=[...new Set(lines.map(l=>String(l.productId||'')))];
+  if(ids.includes(''))throw new Error('یک یا چند کالا انتخاب نشده‌اند.');
+  const tx=db.transaction(['products','suppliers','purchases','movements','cheques'],'readwrite');
+  const done=completed(tx);
+  try{
+    const [supplier,...products]=await Promise.all([
+      req(tx.objectStore('suppliers').get(input.supplierId)),
+      ...ids.map(id=>req(tx.objectStore('products').get(id)))
+    ]);
+    if(!supplier||products.some(p=>!p))throw new Error('کالا یا تأمین‌کننده موجود نیست.');
+    const current=new Map(products.map(p=>[p.id,p]));
+    const now=isoNow(),batchId=makeId(),purchaseIds=[];
+    let total=0;
+    for(const line of lines){
+      const p=current.get(line.productId);
+      if(!p)throw new Error('کالای خرید انتخاب نشده است.');
+      const qty=parseBaseQuantity(p,line.unit,line.quantity);
+      const unitPrice=asPositiveInteger(line.unitPrice,'قیمت خرید');
+      const amount=lineTotal(unitPrice,qty.thousandths);
+      if(!Number.isSafeInteger(total+amount))throw new Error('جمع خرید بیش از حد بزرگ است.');
+      total+=amount;
+      const expiryDate=dateInput(line.expiryDate,'تاریخ انقضا');
+      const lastBuyPrice=pricePerBaseUnit(p,unitPrice,line.unit);
+      const stockBase=p.stockBase+qty.base;
+      if(!Number.isSafeInteger(stockBase))throw new Error('موجودی بیش از حد بزرگ است.');
+      const id=makeId();
+      const lot={id,batchId,createdAt:now,productId:p.id,productName:p.name,supplierId:supplier.id,supplierName:supplier.name,
+        unit:line.unit,unitLabel:unitLabel(p,line.unit),quantity:String(line.quantity),quantityBase:qty.base,remainingBase:qty.base,
+        unitPrice,total:amount,paymentKind,expiryDate};
+      tx.objectStore('purchases').add(lot);
+      tx.objectStore('movements').add({id:makeId(),createdAt:now,productId:p.id,sourceType:'purchase',sourceId:id,deltaBase:qty.base});
+      const next={...p,stockBase,lastBuyPrice,updatedAt:now};
+      if(!p.replacementPrice){
+        next.replacementPrice=lastBuyPrice;
+        next.salePrice=calcSuggestedPrice(lastBuyPrice,asInteger(input.marginBps??1000));
+      }
+      current.set(p.id,next);purchaseIds.push(id);
+    }
+    for(const p of current.values())tx.objectStore('products').put(p);
+    if(paymentKind==='check'){
+      tx.objectStore('cheques').add({id:makeId(),createdAt:now,supplierId:supplier.id,supplierName:supplier.name,
+        purchaseId:purchaseIds[0],purchaseBatchId:batchId,number:chequeNo,bank:chequeBank,amount:total,
+        issueDate:chequeIssueDate||tehranDate(now),dueDate:chequeDueDate,status:'pending',note:'چک خرید چندقلمی'});
+    }
+    await done;return {batchId,purchaseIds,total};
+  }catch(e){abort(tx);await done.catch(()=>{});throw e;}
+}
+
 export async function addSale(db,input){
   const tx=db.transaction(['products','customers','purchases','sales','payments','movements','settings'],'readwrite');const done=completed(tx);
   try{
@@ -100,7 +187,7 @@ export async function addSale(db,input){
       tx.objectStore('products').put({...p,stockBase:p.stockBase-required.get(p.id),updatedAt:now});
       tx.objectStore('movements').add({id:makeId(),createdAt:now,productId:p.id,sourceType:'sale',sourceId:id,deltaBase:-required.get(p.id)});
     }
-    const sale={id,createdAt:now,invoiceNo:`WL-${today.replace(/-/g,'')}-${id.slice(0,6).toUpperCase()}`,customerId:c.id,customerName:c.name,lines:normalized,total,replacementCost,replacementProfit,acquisitionCost,acquisitionProfit:total-acquisitionCost,allocations,dueDate};
+    const sale={id,createdAt:now,invoiceNo:`WL-${today.replace(/-/g,'')}-${id.slice(0,6).toUpperCase()}`,customerId:c.id,customerName:c.name,customerPhone:c.phone||'',customerAddress:c.address||'',lines:normalized,total,replacementCost,replacementProfit,acquisitionCost,acquisitionProfit:total-acquisitionCost,allocations,dueDate};
     tx.objectStore('sales').add(sale);
     if(paid)tx.objectStore('payments').add({id:makeId(),createdAt:now,customerId:c.id,amount:paid,method:input.paymentMethod||'cash',saleId:id,note:'دریافت زمان فروش'});
     await done;return sale;
