@@ -8,8 +8,12 @@ import {formatRialInput,digitsBeforeCaret,caretForDigitCount} from './rial-input
 import {normalizeContactQuery,suggestContacts,telephoneUri} from './contacts.js';
 import {customerStatement} from './customer-statement.js';
 import {paintInvoiceShare,paintReportShare} from './share-card.js';
+import {LICENSE_CONFIG} from './license-config.js';
+import {createLicenseClient} from './license-client.js';
+import {exportOwnerForLicense,assertBackupRestoreAllowed} from './license-backup-policy.js';
 const app=document.querySelector('#app');
-const sections={dashboard:[['overview','نمای کلی'],['alerts','هشدارها'],['profits','گزارش سود']],products:[['list','فهرست و جزئیات'],['add','کالای جدید'],['bulk','ورود یکجا']],purchases:[['new','ثبت خرید'],['history','دوره‌های خرید'],['suppliers','تأمین‌کنندگان']],sales:[['new','صدور فاکتور'],['invoices','فاکتورها'],['returns','مرجوعی‌ها'],['receivables','سررسیدها']],customers:[['list','حساب مشتریان'],['directory','فهرست مشتری‌ها'],['statement','گردش حساب'],['add','مشتری جدید'],['payments','دریافت وجه']],cheques:[['list','چک‌های پرداختی'],['new','ثبت چک']],reports:[['sales','فروش و فاکتورها'],['inventory','موجودی و خرید'],['customers','مطالبات مشتریان']],settings:[['personalize','شخصی‌سازی'],['backup','پشتیبان'],['info','راهنما'],['support','پشتیبانی']]};
+const license=createLicenseClient(LICENSE_CONFIG);
+const sections={dashboard:[['overview','نمای کلی'],['alerts','هشدارها'],['profits','گزارش سود']],products:[['list','فهرست و جزئیات'],['add','کالای جدید'],['bulk','ورود یکجا']],purchases:[['new','ثبت خرید'],['history','دوره‌های خرید'],['suppliers','تأمین‌کنندگان']],sales:[['new','صدور فاکتور'],['invoices','فاکتورها'],['returns','مرجوعی‌ها'],['receivables','سررسیدها']],customers:[['list','حساب مشتریان'],['directory','فهرست مشتری‌ها'],['statement','گردش حساب'],['add','مشتری جدید'],['payments','دریافت وجه']],cheques:[['list','چک‌های پرداختی'],['new','ثبت چک']],reports:[['sales','فروش و فاکتورها'],['inventory','موجودی و خرید'],['customers','مطالبات مشتریان']],settings:[['personalize','شخصی‌سازی'],['backup','پشتیبان'],['info','راهنما'],['support','پشتیبانی'],['license','اشتراک و فعال‌سازی']]};
 const nav=[['dashboard','داشبورد','⌂'],['products','کالاها','▦'],['purchases','خرید','↓'],['sales','فروش','↑'],['customers','مشتریان','♙'],['cheques','چک‌ها','◷'],['reports','گزارش‌ها','▤'],['settings','تنظیمات','⚙']];
 const weekday=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
 // Draw the same crisp, theme-colored icons on all Android fonts and screen densities.
@@ -95,13 +99,13 @@ function applyTheme(){const theme=sconfig().theme;document.documentElement.setAt
 async function refresh(){data=await readAll(db);applyTheme();render();}
 function setPage(p,s){if(!sections[p])return;page=p;sub=sections[p].some(x=>x[0]===s)?s:sections[p][0][0];render();window.scrollTo({top:0,behavior:'instant'});}
 function render(){if(!data)return;const cfg=sconfig();
-  app.innerHTML=`<div class="layout"><aside class="sidebar"><div class="logo"><div class="logo-mark">◈</div><div><strong>${esc(cfg.businessName||'انبار من')}</strong><span>نسخه ۰.۲.۷ · تقویم شمسی</span></div></div>
+  app.innerHTML=`<div class="layout"><aside class="sidebar"><div class="logo"><div class="logo-mark">◈</div><div><strong>${esc(cfg.businessName||'انبار من')}</strong><span>نسخه ۰.۲.۸ · تقویم شمسی</span></div></div>
     <nav class="nav-list" aria-label="منوهای اصلی">${nav.map(([id,name,icon])=>`<div><button class="nav ${id===page?'active':''}" data-nav="${id}" ${id===page?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${uiIcon(icon)}</span>${name}</button>${id===page?`<div class="side-sub">${sections[id].map(([sid,label])=>`<button type="button" class="subnav ${sid===sub?'active':''}" data-sub="${sid}">${label}</button>`).join('')}</div>`:''}</div>`).join('')}</nav>
-    <div class="side-footer"><strong>انبار من · ۰.۲.۷</strong><br>ذخیره آفلاین روی همین دستگاه؛ پشتیبان منظم فراموش نشود.</div></aside>
+    <div class="side-footer"><strong>انبار من · ۰.۲.۸</strong><br>ذخیره آفلاین روی همین دستگاه؛ پشتیبان منظم فراموش نشود.</div></aside>
     <main class="main"><header class="topbar"><div><h1>${esc(nav.find(x=>x[0]===page)?.[1]||'انبار من')}</h1><div class="top-sub">مبالغ ریالی · تقویم شمسی · ذخیره روی همین دستگاه</div></div><div class="top-right"><span class="pill ${navigator.onLine?'ok':'offline'}">${navigator.onLine?'● آماده کار آفلاین':'● آفلاین'}</span></div></header>
 
     <div class="tabs section-tabs" aria-label="زیرمنو">${sections[page].map(([id,label])=>`<button class="tab ${id===sub?'active':''}" data-sub="${id}" ${id===sub?'aria-current="page"':''}>${label}</button>`).join('')}</div>
-    ${content()}</main><nav class="mobile-nav" aria-label="ناوبری موبایل">${nav.map(([id,label,icon])=>`<button class="mob ${id===page?'active':''}" data-nav="${id}"><span class="mob-icon" aria-hidden="true">${uiIcon(icon)}</span>${label}</button>`).join('')}</nav></div>`;
+    ${licenseBanner()}${content()}</main><nav class="mobile-nav" aria-label="ناوبری موبایل">${nav.map(([id,label,icon])=>`<button class="mob ${id===page?'active':''}" data-nav="${id}"><span class="mob-icon" aria-hidden="true">${uiIcon(icon)}</span>${label}</button>`).join('')}</nav></div>`;
   // Every wide table remains keyboard-accessible and scrolls inside its own panel.
   app.querySelectorAll('.table-wrap, .report-table-scroll').forEach(region=>{
     region.tabIndex=0;
@@ -123,6 +127,32 @@ function render(){if(!data)return;const cfg=sconfig();
   app.querySelectorAll('form').forEach(form=>form.setAttribute('autocomplete','off'));
   if(page==='sales'&&sub==='new')updateSaleTotal();
 }
+
+function licenseCard(){
+ const st=license.state;
+ const names={gift:'هدیه دائمی',paid:'فعال',trial:'آزمایشی ۳۰روزه',expired:'پایان دوره',revoked:'لغوشده',unregistered:'آزمایشی فعال نشده',needs_connection:'نیازمند اتصال',disabled:'کنترل لایسنس فعال نشده',not_configured:'سرور مجوز تنظیم نشده'};
+ const label=names[st.state]||'در حال بررسی';
+ const expiry=st.expiresAt?new Date(st.expiresAt).toLocaleDateString('fa-IR-u-ca-persian'):'—';
+ const canStart=st.enabled&&st.state==='unregistered';
+ return `<section class="card license-card" aria-label="مدیریت اشتراک"><div class="card-header"><h2>دسترسی و اشتراک</h2></div>
+ <p><strong>وضعیت مجوز:</strong> ${esc(label)} ${st.mode==='observe'?'<span class="tag">حالت بررسی بدون قفل</span>':''}</p>
+ <p><strong>تاریخ پایان:</strong> ${esc(expiry)}</p>
+ <p><strong>شناسه نصب این دستگاه:</strong> <code dir="ltr" class="license-id">${esc(st.installationId)}</code></p>
+ <div class="actions inline-actions"><button type="button" class="btn outline sm" data-license-copy>کپی شناسه</button>
+ <button type="button" class="btn soft sm" data-license-refresh ${!st.enabled?'disabled':''}>بررسی مجوز</button>
+ ${canStart?'<button type="button" class="btn primary sm" data-license-start>شروع ۳۰ روز آزمایشی</button>':''}
+ <a class="btn outline sm" href="${esc(LICENSE_CONFIG.contactUrl)}" target="_blank" rel="noopener noreferrer">درخواست خرید / فعال‌سازی</a></div>
+ <p class="small muted">پس از پایان دوره، مشاهده اطلاعات و دریافت پشتیبان رمزگذاری‌شده همچنان ممکن است. برای انتقال پشتیبان به نصب دیگر با پشتیبانی هماهنگ کنید.</p>
+ ${!st.enabled?'<p class="small muted">فعال‌سازی تجاری هنوز راه‌اندازی نشده و برنامه بدون محدودیت قبلی کار می‌کند.</p>':''}
+ </section>`;
+}
+function licenseBanner(){
+ const st=license.state;
+ if(st.mode==='off')return '';
+ if(st.canWrite)return st.mode==='observe'?'<div class="inline-note">کنترل اشتراک در حالت بررسی است و هنوز ثبت اطلاعات را محدود نمی‌کند.</div>':'';
+ return `<div class="inline-note warning" role="status">مجوز فعال نیست؛ ثبت اطلاعات تا فعال‌سازی امکان‌پذیر نیست. اطلاعات قبلی و دریافت پشتیبان باقی می‌مانند. <button type="button" class="btn soft sm" data-license-open>مشاهده اشتراک</button></div>`;
+}
+
 function content(){switch(page){case 'dashboard':return dashboard();case 'products':return products();case 'purchases':return purchases();case 'sales':return sales();case 'customers':return customers();case 'cheques':return cheques();case 'reports':return reports();default:return settings();}}
 function tiles(items){return `<div class="grid stats">${items.map(([title,val,icon])=>`<section class="stat"><div class="stat-icon green">${uiIcon(icon)}</div><div class="stat-label">${title}</div><div class="stat-value mono">${val}</div></section>`).join('')}</div>`;}
 const EMPTY_STATE_ICON = `<svg class="empty-illustration" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -408,8 +438,9 @@ function settings(){const cfg=sconfig();if(sub==='personalize')return card('شخ
  if(sub==='backup')return `${card('پشتیبان رمزگذاری‌شده اطلاعات',`<form data-form="export" class="form-grid">${field('گذرواژه حداقل ۸ کاراکتر',input('password',{type:'password',required:true,minlength:8}),true)}${submit('ساخت و ذخیره پشتیبان')}</form><p class="small muted">فایل به‌صورت AES-256-GCM رمزگذاری می‌شود. یک نسخه بیرون از دستگاه نگه دارید و بازیابی را روی دستگاه دیگری با داده غیرواقعی بررسی کنید.</p>`)}
  ${card('بازیابی پشتیبان همین نسخه',`<form data-form="import" class="form-grid">${field('فایل',input('file',{type:'file',required:true}),true)}${field('گذرواژه',input('password',{type:'password',required:true,minlength:8}),true)}${submit('فقط بررسی فایل')}</form>
  ${importCandidate?`<div class="inline-note success">فایل با ${importCandidate.products.length} کالا، ${importCandidate.sales.length} فاکتور و ${importCandidate.cheques.length} چک معتبر است.</div><label class="checkbox-line"><input type="checkbox" id="restore-ack"/> از داده فعلی فایل پشتیبان جداگانه تهیه کرده‌ام و جایگزینی کامل را قبول دارم.</label><button type="button" class="btn danger" data-action="restore">جایگزینی اطلاعات این نسخه</button>`:''}`)}`;
- if(sub==='support')return card('پشتیبانی و سازنده برنامه',`<p>برای پیگیری مشکلات برنامه و گزارش خطا می‌توانید از وب‌سایت سازنده استفاده کنید.</p><p>طراحی و توسعه: <a class="creator-link" href="${creatorUrl}" target="_blank" rel="noopener noreferrer">Parviz Bahrami | پرویز بهرامی</a></p><p class="small muted">نسخه برنامه: ۰.۲.۷ · اطلاعات فقط روی دستگاه کاربر ذخیره می‌شوند.</p>`);
- return card('راهنمای برنامه و وضعیت نسخه',`<p>انبار من نسخه ۰.۲.۷ دارای تقویم شمسی و محاسبات ریالی است. اطلاعات جدید روی همین دستگاه و مستقل از داده‌های قدیمی نسخه ۰.۱.۸ ذخیره می‌شود. اگر در نسخه قدیمی اطلاعاتی ثبت کرده‌اید، به این نسخه منتقل نمی‌شود. قبل از استفاده با اطلاعات واقعی، بازیابی پشتیبان روی دستگاه دوم و سناریوهای حسابداری را تأیید کنید.</p><p>قیمت خرید تاریخی مبنای ارزش هزینه خرید است؛ قیمت جایگزینی را روزانه خودتان تنظیم می‌کنید. سود پیش‌فرض ${cfg.marginBps/100}٪ بالاتر از قیمت جایگزینی است.</p><p class="small muted">در مورد عبارت حقوقی امانت روی فاکتور، کاربرد و اثر قانونی آن باید با مشاور حقوقی متناسب با قراردادهای واقعی بررسی شود.</p>`);
+ if(sub==='license')return licenseCard();
+ if(sub==='support')return card('پشتیبانی و سازنده برنامه',`<p>برای پیگیری مشکلات برنامه و گزارش خطا می‌توانید از وب‌سایت سازنده استفاده کنید.</p><p>طراحی و توسعه: <a class="creator-link" href="${creatorUrl}" target="_blank" rel="noopener noreferrer">Parviz Bahrami | پرویز بهرامی</a></p><p class="small muted">نسخه برنامه: ۰.۲.۸ · اطلاعات فقط روی دستگاه کاربر ذخیره می‌شوند.</p>`);
+ return card('راهنمای برنامه و وضعیت نسخه',`<p>انبار من نسخه ۰.۲.۸ دارای تقویم شمسی و محاسبات ریالی است. اطلاعات جدید روی همین دستگاه و مستقل از داده‌های قدیمی نسخه ۰.۱.۸ ذخیره می‌شود. اگر در نسخه قدیمی اطلاعاتی ثبت کرده‌اید، به این نسخه منتقل نمی‌شود. قبل از استفاده با اطلاعات واقعی، بازیابی پشتیبان روی دستگاه دوم و سناریوهای حسابداری را تأیید کنید.</p><p>قیمت خرید تاریخی مبنای ارزش هزینه خرید است؛ قیمت جایگزینی را روزانه خودتان تنظیم می‌کنید. سود پیش‌فرض ${cfg.marginBps/100}٪ بالاتر از قیمت جایگزینی است.</p><p class="small muted">در مورد عبارت حقوقی امانت روی فاکتور، کاربرد و اثر قانونی آن باید با مشاور حقوقی متناسب با قراردادهای واقعی بررسی شود.</p>`);
 }
 function normalizeSearch(value){return String(value||'').normalize('NFKC').toLocaleLowerCase('fa').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670]/g,'').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();}
 function suggestProducts(input){const picker=input.closest('[data-product-picker]'),box=picker.querySelector('.suggestions'),hidden=picker.querySelector('input[name="productId"]');
@@ -497,6 +528,11 @@ async function shareReportImage(type){
  await saveShareCanvas(canvas,`report-${type}-${tehranDate()}.png`,title);
 }
 document.addEventListener('click',async e=>{
+ if(e.target.closest('[data-license-open]')){setPage('settings','license');return;}
+ if(e.target.closest('[data-license-copy]')){try{await navigator.clipboard.writeText(license.state.installationId);msg('شناسه نصب کپی شد.');}catch{msg('کپی خودکار ممکن نیست؛ شناسه را انتخاب و کپی کنید.','error');}return;}
+ if(e.target.closest('[data-license-refresh]')){await license.refresh();render();return;}
+ if(e.target.closest('[data-license-start]')){await license.startTrial();render();return;}
+ if(!license.canWrite() && e.target.closest('[data-cheque-paid],[data-cheque-returned],[data-action="bulk-confirm"],[data-action="restore"]')){msg('برای ثبت تغییرات ابتدا اشتراک را فعال کنید.','error');return;}
  if(e.target.closest('[data-jalali-open]')){openJalaliCalendar(e.target.closest('[data-jalali-open]'));return;}
  if(e.target.closest('[data-calendar-close]')){document.getElementById('jalali-calendar-dialog')?.close();return;}
  const shift=e.target.closest('[data-calendar-move]');if(shift){
@@ -534,7 +570,8 @@ document.addEventListener('click',async e=>{
      await addBulkProducts(db,bulkCandidate,sconfig().marginBps);bulkCandidate=null;await refresh();msg('ورود گروهی کالاها انجام شد.');break;
    case 'restore':if(!importCandidate)throw new Error('ابتدا فایل پشتیبان را بررسی کنید.');if(!$('#restore-ack')?.checked)throw new Error('ابتدا تأیید نسخه پشتیبان از وضعیت فعلی ضروری است.');
      if(!confirm('تمام داده‌های این نسخه با پشتیبان انتخابی جایگزین شوند؟ اطلاعات نسخه قدیمی ۰.۱.۸ تغییر نمی‌کند.'))return;
-     await replaceAll(db,importCandidate);importCandidate=null;await refresh();msg('اطلاعات از پشتیبان بازیابی شد.');break;
+     assertBackupRestoreAllowed(importCandidate,license.state);
+      await replaceAll(db,importCandidate);importCandidate=null;await refresh();msg('اطلاعات از پشتیبان بازیابی شد.');break;
   }
  }catch(error){msg(error.message||'خطا در عملیات','error');}
 });
@@ -579,7 +616,9 @@ document.addEventListener('change',e=>{
  if(e.target.closest('#sale-form'))updateSaleTotal();
 });
 document.addEventListener('submit',async e=>{
- const form=e.target.closest('[data-form]');if(!form)return;e.preventDefault();const kind=form.dataset.form,button=form.querySelector('[type="submit"]');if(button)button.disabled=true;
+ const form=e.target.closest('[data-form]');if(!form)return;e.preventDefault();const kind=form.dataset.form;
+ if(!license.canWrite()&&!['export','import'].includes(kind)){msg('اشتراک برای ثبت تغییرات فعال نیست؛ مشاهده و دریافت پشتیبان ممکن است.','error');return;}
+ const button=form.querySelector('[type="submit"]');if(button)button.disabled=true;
  try{
   if(kind==='product'){
    const kindBase=formVal(form,'kind'),replacementPrice=asInteger(formVal(form,'replacementPrice'),'قیمت جایگزینی');
@@ -618,9 +657,9 @@ document.addEventListener('submit',async e=>{
     const f=form.querySelector('[name="file"]')?.files?.[0];if(f?.size>1024*1024)throw new Error('فایل ورودی نباید بیش از ۱ مگابایت باشد.');
     bulkCandidate=parseBulk(f?.size?await f.text():formVal(form,'lines'));await refresh();msg('پیش‌نمایش آماده است. لطفاً قبل از ثبت بررسی کنید.');return;
    }else if(kind==='export'){
-    const wrapper=await encryptBackup(data,formVal(form,'password'));downloadBackup(wrapper);msg('دانلود پشتیبان آغاز شد. ذخیره فایل را در Downloads بررسی کنید.');return;
+    const wrapper=await encryptBackup(data,formVal(form,'password'),exportOwnerForLicense(license.state));downloadBackup(wrapper);msg('دانلود پشتیبان آغاز شد. ذخیره فایل را در Downloads بررسی کنید.');return;
    }else if(kind==='import'){
-    importCandidate=null;const wrapper=await readBackupFile(form.querySelector('[name="file"]').files?.[0]);importCandidate=await decryptBackup(wrapper,formVal(form,'password'));await refresh();msg('فایل بررسی شد؛ هنوز داده‌ای جایگزین نشده است.');return;
+    importCandidate=null;const wrapper=await readBackupFile(form.querySelector('[name="file"]').files?.[0]);importCandidate=await decryptBackup(wrapper,formVal(form,'password'));assertBackupRestoreAllowed(importCandidate,license.state);await refresh();msg('فایل بررسی شد؛ هنوز داده‌ای جایگزین نشده است.');return;
    }
    await refresh();msg('ثبت با موفقیت انجام شد.');
  }catch(error){msg(error.message||'عملیات موفق نبود.','error');}
@@ -628,7 +667,7 @@ document.addEventListener('submit',async e=>{
 });
 async function init(){try{
  if(!('indexedDB'in window)||!crypto?.subtle)throw new Error('این مرورگر برای ذخیره آفلاین و رمزگذاری فایل پشتیبان مناسب نیست.');
- db=await openDb();await refresh();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
- window.addEventListener('online',()=>render());window.addEventListener('offline',()=>render());
+ await license.boot();db=await openDb();await refresh();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ window.addEventListener('online',()=>{license.refresh().then(render);});window.addEventListener('offline',()=>render());
  }catch(e){app.innerHTML=`<div class="loading-screen"><section class="card"><h2>برنامه قابل اجرا نیست</h2><p>${esc(e.message)}</p><p>در مرورگر جدید از نشانی HTTPS یا localhost باز کنید.</p></section></div>`;}}
 init();

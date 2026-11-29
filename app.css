@@ -353,3 +353,9 @@
   :root[data-theme=auto] .btn.soft { color: #b7f4d6; }
 }
 .empty strong { color: var(--ink); }
+
+/* Pilot-only license settings */
+.license-id{display:inline-block;direction:ltr;max-width:100%;overflow-wrap:anywhere;user-select:all;padding:3px 7px;border-radius:6px;background:var(--bg)}
+.license-card p{line-height:1.85;overflow-wrap:anywhere}
+.license-card .actions{gap:8px;flex-wrap:wrap}
+@media(max-width:440px){.license-card .actions .btn{flex:1 1 100%;}}

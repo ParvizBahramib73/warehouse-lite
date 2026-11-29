@@ -1,0 +1,11 @@
+import {webcrypto} from 'node:crypto';
+import {writeFileSync,chmodSync} from 'node:fs';
+const keys=await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+const secret=await webcrypto.subtle.exportKey('jwk',keys.privateKey);
+const publicKey=await webcrypto.subtle.exportKey('jwk',keys.publicKey);
+const privatePath=process.argv[2] || 'anbar-license.private.jwk';
+const publicPath=process.argv[3] || 'anbar-license.public.jwk';
+writeFileSync(privatePath,JSON.stringify(secret)+'\n',{mode:0o600});chmodSync(privatePath,0o600);
+writeFileSync(publicPath,JSON.stringify(publicKey,null,2)+'\n',{mode:0o644});
+console.log(`Private key written to ${privatePath}; NEVER commit or upload it to GitHub.`);
+console.log(`Public key written to ${publicPath}; copy this to src/license-config.js.`);

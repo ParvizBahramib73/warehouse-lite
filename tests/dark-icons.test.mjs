@@ -39,10 +39,10 @@ test('night theme and automatic OS night theme both give icons explicit colors',
 });
 
 test('responsive UI update preserves IndexedDB and refreshes the offline PWA shell',()=>{
-  assert.match(sw,/v027-20261129a/);
+  assert.match(sw,/v028-20261129a/);
   assert.match(read('src/data.js'),/DB_NAME='warehouse-lite-v02-irr'/);
-  assert.match(read('package.json'),/"version": "0.2.7"/);
-  assert.match(app,/نسخه ۰\.۲\.۷/);
+  assert.match(read('package.json'),/"version": "0.2.8"/);
+  assert.match(app,/نسخه ۰\.۲\.۸/);
 });
 
 

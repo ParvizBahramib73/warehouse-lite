@@ -1,8 +1,8 @@
 const PREFIX = 'warehouse-lite-v02-shell-';
-const CACHE = `${PREFIX}v027-20261129a`;
+const CACHE = `${PREFIX}v028-20261129a`;
 const LEGACY_PREFIX = 'warehouse-lite-shell-v';
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
-const SHELL=['./','./index.html','./app.css','./src/app.js','./src/domain.js','./src/data.js','./src/backup.js','./src/utils.js','./src/jalali.js','./src/rial-input.js','./src/returns.js','./src/contacts.js','./src/customer-statement.js','./src/rial-words.js','./src/share-card.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
+const SHELL=['./','./index.html','./app.css','./src/app.js','./src/domain.js','./src/data.js','./src/backup.js','./src/utils.js','./src/jalali.js','./src/rial-input.js','./src/returns.js','./src/contacts.js','./src/customer-statement.js','./src/rial-words.js','./src/share-card.js','./src/license-client.js','./src/license-config.js','./src/license-backup-policy.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
 ));
