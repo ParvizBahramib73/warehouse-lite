@@ -77,8 +77,10 @@ export function validateSnapshot(input){
   if(s.settings.length>1||s.settings.some(x=>x.id!=='main'||!goodMoney(x.marginBps)||!goodMoney(x.expiryWarningDays)))throw new Error('تنظیمات نامعتبر است.');
   return Object.fromEntries(TABLES.map(t=>[t,s[t].length]));
 }
-export async function encryptBackup(data,password){
-  const payload=normalizeSnapshot({...data,returns:data.returns??[],schemaVersion:3,currency:'IRR',exportedAt:new Date().toISOString()});validateSnapshot(payload);
+export async function encryptBackup(data,password,ownerInstallationId=null){
+  // Optional owner is inside AES-GCM encrypted, authenticated payload.
+  const {licenseOwnerInstallationId: _ignoredOwner, ...cleanData}=data;
+  const payload=normalizeSnapshot({...cleanData,returns:data.returns??[],schemaVersion:3,currency:'IRR',exportedAt:new Date().toISOString(),...(ownerInstallationId?{licenseOwnerInstallationId:ownerInstallationId}:{})});validateSnapshot(payload);
   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(password,salt),encoder.encode(JSON.stringify(payload)));
   return {format:FORMAT,formatVersion:3,createdAt:payload.exportedAt,crypto:{kdf:'PBKDF2-SHA256',iterations:250000,algorithm:'AES-256-GCM',salt:b64(salt),iv:b64(iv)},ciphertext:b64(new Uint8Array(cipher))};

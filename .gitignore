@@ -8,3 +8,8 @@ playwright-report/
 test-results/
 __pycache__/
 dist/
+
+# Never commit licensing secrets
+*.private.jwk
+*private*.jwk
+*.secret
