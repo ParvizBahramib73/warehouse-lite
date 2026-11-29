@@ -38,11 +38,11 @@ test('night theme and automatic OS night theme both give icons explicit colors',
   assert.ok(contrast('#80e9c6','#172c35')>=4.5,'night active nav should be visible');
 });
 
-test('icon-only update preserves IndexedDB and refreshes the offline PWA shell',()=>{
-  assert.match(sw,/v026-20261129a/);
+test('responsive UI update preserves IndexedDB and refreshes the offline PWA shell',()=>{
+  assert.match(sw,/v027-20261129a/);
   assert.match(read('src/data.js'),/DB_NAME='warehouse-lite-v02-irr'/);
-  assert.match(read('package.json'),/"version": "0.2.6"/);
-  assert.match(app,/نسخه ۰\.۲\.۶/);
+  assert.match(read('package.json'),/"version": "0.2.7"/);
+  assert.match(app,/نسخه ۰\.۲\.۷/);
 });
 
 
