@@ -1,5 +1,5 @@
 const PREFIX = 'warehouse-lite-v02-shell-';
-const CACHE = `${PREFIX}v023-20261129b`;
+const CACHE = `${PREFIX}v024-20261129a`;
 const LEGACY_PREFIX = 'warehouse-lite-shell-v';
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const SHELL=['./','./index.html','./app.css','./src/app.js','./src/domain.js','./src/data.js','./src/backup.js','./src/utils.js','./src/jalali.js','./src/rial-input.js','./src/returns.js','./src/contacts.js','./src/customer-statement.js','./src/rial-words.js','./src/share-card.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];

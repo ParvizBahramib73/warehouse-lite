@@ -12,6 +12,25 @@ const app=document.querySelector('#app');
 const sections={dashboard:[['overview','نمای کلی'],['alerts','هشدارها'],['profits','گزارش سود']],products:[['list','فهرست و جزئیات'],['add','کالای جدید'],['bulk','ورود یکجا']],purchases:[['new','ثبت خرید'],['history','دوره‌های خرید'],['suppliers','تأمین‌کنندگان']],sales:[['new','صدور فاکتور'],['invoices','فاکتورها'],['returns','مرجوعی‌ها'],['receivables','سررسیدها']],customers:[['list','حساب مشتریان'],['statement','گردش حساب'],['add','مشتری جدید'],['payments','دریافت وجه']],cheques:[['list','چک‌های پرداختی'],['new','ثبت چک']],reports:[['sales','فروش و فاکتورها'],['inventory','موجودی و خرید'],['customers','مطالبات مشتریان']],settings:[['personalize','شخصی‌سازی'],['backup','پشتیبان'],['info','راهنما'],['support','پشتیبانی']]};
 const nav=[['dashboard','داشبورد','⌂'],['products','کالاها','▦'],['purchases','خرید','↓'],['sales','فروش','↑'],['customers','مشتریان','♙'],['cheques','چک‌ها','◷'],['reports','گزارش‌ها','▤'],['settings','تنظیمات','⚙']];
 const weekday=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+// Draw the same crisp, theme-colored icons on all Android fonts and screen densities.
+// Paths are fixed local markup; no user-provided value becomes HTML here.
+const ICON_PATHS={
+ '⌂':'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/>',
+ '▦':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ '↓':'<path d="M12 3v15m-6-6 6 6 6-6"/><path d="M4 21h16"/>',
+ '↑':'<path d="M12 21V6m-6 6 6-6 6 6"/><path d="M4 3h16"/>',
+ '♙':'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+ '◷':'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+ '▤':'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ '⚙':'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.3 1.1-2 3.5-1.6-.6a8.6 8.6 0 0 1-2.2 1.3l-.3 1.7h-4l-.3-1.7a8.6 8.6 0 0 1-2.2-1.3l-1.6.6-2-3.5 1.3-1.1a8.5 8.5 0 0 1 0-2.6l-1.3-1.1 2-3.5 1.6.6a8.6 8.6 0 0 1 2.2-1.3l.3-1.7h4l.3 1.7a8.6 8.6 0 0 1 2.2 1.3l1.6-.6 2 3.5-1.3 1.1a8.5 8.5 0 0 1 0 2.6z"/>',
+ '◈':'<path d="m12 2 8 6v9l-8 5-8-5V8z"/><path d="m4 8 8 5 8-5M12 13v9"/>',
+ '↗':'<path d="M4 18 20 4M10 4h10v10"/>',
+ '▣':'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ '□':'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>'
+};
+const uiIcon=symbol=>ICON_PATHS[symbol]
+ ? `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[symbol]}</svg>`
+ : esc(symbol);
 let calendarWidget=null,calendarYear,calendarMonth;
 const creatorUrl='https://parvizbahramib73.github.io/personal-brand-website/';
 const moneyFields=new Set(['replacementPrice','salePrice','lastBuyPrice','unitPrice','amount','paidAmount']);
@@ -76,18 +95,18 @@ function applyTheme(){const theme=sconfig().theme;document.documentElement.setAt
 async function refresh(){data=await readAll(db);applyTheme();render();}
 function setPage(p,s){if(!sections[p])return;page=p;sub=sections[p].some(x=>x[0]===s)?s:sections[p][0][0];render();window.scrollTo({top:0,behavior:'instant'});}
 function render(){if(!data)return;const cfg=sconfig();
-  app.innerHTML=`<div class="layout"><aside class="sidebar"><div class="logo"><div class="logo-mark">◈</div><div><strong>${esc(cfg.businessName||'انبار من')}</strong><span>نسخه ۰.۲.۳ · تقویم شمسی</span></div></div>
-    <nav class="nav-list" aria-label="منوهای اصلی">${nav.map(([id,name,icon])=>`<div><button class="nav ${id===page?'active':''}" data-nav="${id}" ${id===page?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${icon}</span>${name}</button>${id===page?`<div class="side-sub">${sections[id].map(([sid,label])=>`<button type="button" class="subnav ${sid===sub?'active':''}" data-sub="${sid}">${label}</button>`).join('')}</div>`:''}</div>`).join('')}</nav>
-    <div class="side-footer"><strong>انبار من · ۰.۲.۳</strong><br>ذخیره آفلاین روی همین دستگاه؛ پشتیبان منظم فراموش نشود.</div></aside>
+  app.innerHTML=`<div class="layout"><aside class="sidebar"><div class="logo"><div class="logo-mark">◈</div><div><strong>${esc(cfg.businessName||'انبار من')}</strong><span>نسخه ۰.۲.۴ · تقویم شمسی</span></div></div>
+    <nav class="nav-list" aria-label="منوهای اصلی">${nav.map(([id,name,icon])=>`<div><button class="nav ${id===page?'active':''}" data-nav="${id}" ${id===page?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${uiIcon(icon)}</span>${name}</button>${id===page?`<div class="side-sub">${sections[id].map(([sid,label])=>`<button type="button" class="subnav ${sid===sub?'active':''}" data-sub="${sid}">${label}</button>`).join('')}</div>`:''}</div>`).join('')}</nav>
+    <div class="side-footer"><strong>انبار من · ۰.۲.۴</strong><br>ذخیره آفلاین روی همین دستگاه؛ پشتیبان منظم فراموش نشود.</div></aside>
     <main class="main"><header class="topbar"><div><h1>${esc(nav.find(x=>x[0]===page)?.[1]||'انبار من')}</h1><div class="top-sub">مبالغ ریالی · تقویم شمسی · ذخیره روی همین دستگاه</div></div><div class="top-right"><span class="pill ${navigator.onLine?'ok':'offline'}">${navigator.onLine?'● آماده کار آفلاین':'● آفلاین'}</span></div></header>
 
     <div class="tabs section-tabs" aria-label="زیرمنو">${sections[page].map(([id,label])=>`<button class="tab ${id===sub?'active':''}" data-sub="${id}" ${id===sub?'aria-current="page"':''}>${label}</button>`).join('')}</div>
-    ${content()}</main><nav class="mobile-nav" aria-label="ناوبری موبایل">${nav.map(([id,label,icon])=>`<button class="mob ${id===page?'active':''}" data-nav="${id}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}</nav></div>`;
+    ${content()}</main><nav class="mobile-nav" aria-label="ناوبری موبایل">${nav.map(([id,label,icon])=>`<button class="mob ${id===page?'active':''}" data-nav="${id}"><span class="mob-icon" aria-hidden="true">${uiIcon(icon)}</span>${label}</button>`).join('')}</nav></div>`;
   app.querySelectorAll('form').forEach(form=>form.setAttribute('autocomplete','off'));
   if(page==='sales'&&sub==='new')updateSaleTotal();
 }
 function content(){switch(page){case 'dashboard':return dashboard();case 'products':return products();case 'purchases':return purchases();case 'sales':return sales();case 'customers':return customers();case 'cheques':return cheques();case 'reports':return reports();default:return settings();}}
-function tiles(items){return `<div class="grid stats">${items.map(([title,val,icon])=>`<section class="stat"><div class="stat-icon green">${icon}</div><div class="stat-label">${title}</div><div class="stat-value mono">${val}</div></section>`).join('')}</div>`;}
+function tiles(items){return `<div class="grid stats">${items.map(([title,val,icon])=>`<section class="stat"><div class="stat-icon green">${uiIcon(icon)}</div><div class="stat-label">${title}</div><div class="stat-value mono">${val}</div></section>`).join('')}</div>`;}
 function listEmpty(message){return `<div class="empty"><span class="empty-icon">□</span><strong>${message}</strong></div>`;}
 function expiryItems(){const threshold=sconfig().expiryWarningDays;return data.purchases.filter(x=>x.remainingBase>0&&x.expiryDate&&dayGap(x.expiryDate)<=threshold).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));}
 function debtItems(){return data.sales.filter(x=>x.dueDate&&invoiceOutstanding(x,data.payments,data.returns)>0&&dayGap(x.dueDate)<=7).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));}
@@ -349,8 +368,8 @@ function settings(){const cfg=sconfig();if(sub==='personalize')return card('شخ
  if(sub==='backup')return `${card('پشتیبان رمزگذاری‌شده اطلاعات',`<form data-form="export" class="form-grid">${field('گذرواژه حداقل ۸ کاراکتر',input('password',{type:'password',required:true,minlength:8}),true)}${submit('ساخت و ذخیره پشتیبان')}</form><p class="small muted">فایل به‌صورت AES-256-GCM رمزگذاری می‌شود. یک نسخه بیرون از دستگاه نگه دارید و بازیابی را روی دستگاه دیگری با داده غیرواقعی بررسی کنید.</p>`)}
  ${card('بازیابی پشتیبان همین نسخه',`<form data-form="import" class="form-grid">${field('فایل',input('file',{type:'file',required:true}),true)}${field('گذرواژه',input('password',{type:'password',required:true,minlength:8}),true)}${submit('فقط بررسی فایل')}</form>
  ${importCandidate?`<div class="inline-note success">فایل با ${importCandidate.products.length} کالا، ${importCandidate.sales.length} فاکتور و ${importCandidate.cheques.length} چک معتبر است.</div><label class="checkbox-line"><input type="checkbox" id="restore-ack"/> از داده فعلی فایل پشتیبان جداگانه تهیه کرده‌ام و جایگزینی کامل را قبول دارم.</label><button type="button" class="btn danger" data-action="restore">جایگزینی اطلاعات این نسخه</button>`:''}`)}`;
- if(sub==='support')return card('پشتیبانی و سازنده برنامه',`<p>برای پیگیری مشکلات برنامه و گزارش خطا می‌توانید از وب‌سایت سازنده استفاده کنید.</p><p>طراحی و توسعه: <a class="creator-link" href="${creatorUrl}" target="_blank" rel="noopener noreferrer">Parviz Bahrami | پرویز بهرامی</a></p><p class="small muted">نسخه برنامه: ۰.۲.۳ · اطلاعات فقط روی دستگاه کاربر ذخیره می‌شوند.</p>`);
- return card('راهنمای برنامه و وضعیت نسخه',`<p>انبار من نسخه ۰.۲.۳ دارای تقویم شمسی و محاسبات ریالی است. اطلاعات جدید روی همین دستگاه و مستقل از داده‌های قدیمی نسخه ۰.۱.۸ ذخیره می‌شود. اگر در نسخه قدیمی اطلاعاتی ثبت کرده‌اید، به این نسخه منتقل نمی‌شود. قبل از استفاده با اطلاعات واقعی، بازیابی پشتیبان روی دستگاه دوم و سناریوهای حسابداری را تأیید کنید.</p><p>قیمت خرید تاریخی مبنای ارزش هزینه خرید است؛ قیمت جایگزینی را روزانه خودتان تنظیم می‌کنید. سود پیش‌فرض ${cfg.marginBps/100}٪ بالاتر از قیمت جایگزینی است.</p><p class="small muted">در مورد عبارت حقوقی امانت روی فاکتور، کاربرد و اثر قانونی آن باید با مشاور حقوقی متناسب با قراردادهای واقعی بررسی شود.</p>`);
+ if(sub==='support')return card('پشتیبانی و سازنده برنامه',`<p>برای پیگیری مشکلات برنامه و گزارش خطا می‌توانید از وب‌سایت سازنده استفاده کنید.</p><p>طراحی و توسعه: <a class="creator-link" href="${creatorUrl}" target="_blank" rel="noopener noreferrer">Parviz Bahrami | پرویز بهرامی</a></p><p class="small muted">نسخه برنامه: ۰.۲.۴ · اطلاعات فقط روی دستگاه کاربر ذخیره می‌شوند.</p>`);
+ return card('راهنمای برنامه و وضعیت نسخه',`<p>انبار من نسخه ۰.۲.۴ دارای تقویم شمسی و محاسبات ریالی است. اطلاعات جدید روی همین دستگاه و مستقل از داده‌های قدیمی نسخه ۰.۱.۸ ذخیره می‌شود. اگر در نسخه قدیمی اطلاعاتی ثبت کرده‌اید، به این نسخه منتقل نمی‌شود. قبل از استفاده با اطلاعات واقعی، بازیابی پشتیبان روی دستگاه دوم و سناریوهای حسابداری را تأیید کنید.</p><p>قیمت خرید تاریخی مبنای ارزش هزینه خرید است؛ قیمت جایگزینی را روزانه خودتان تنظیم می‌کنید. سود پیش‌فرض ${cfg.marginBps/100}٪ بالاتر از قیمت جایگزینی است.</p><p class="small muted">در مورد عبارت حقوقی امانت روی فاکتور، کاربرد و اثر قانونی آن باید با مشاور حقوقی متناسب با قراردادهای واقعی بررسی شود.</p>`);
 }
 function normalizeSearch(value){return String(value||'').normalize('NFKC').toLocaleLowerCase('fa').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670]/g,'').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();}
 function suggestProducts(input){const picker=input.closest('[data-product-picker]'),box=picker.querySelector('.suggestions'),hidden=picker.querySelector('input[name="productId"]');

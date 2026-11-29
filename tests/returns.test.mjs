@@ -53,6 +53,8 @@ test('damaged return credits customer without raising stock, repeated return can
  assert.equal(after.movements.filter(x=>x.sourceType==='return').length,0);
  assert.equal(customerBalance(c.id,after.sales,after.payments,after.returns),4900000);
  assert.equal(returnProfitDelta(damaged),damaged.total,'non-restocked item cost remains an expense');
+ // Simulate separate user actions: persisted credit notes are timestamp-ordered.
+ await new Promise(resolve=>setTimeout(resolve,5));
  const second=await addSaleReturn(db,{saleId:sale.id,lines:[{lineIndex:0,quantity:'6'}],restock:true,reason:'باقی مرجوعی'});
  assert.equal(second.total,9900000);
  const done=await readAll(db);

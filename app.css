@@ -129,3 +129,34 @@
  .report-table th,.report-table td{padding:7px 6px;white-space:normal}
  .report-table tr{break-inside:avoid}
 }
+
+
+/* v0.2.4: high-contrast, font-independent icons in light / dark / automatic themes. */
+.ui-icon{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stat-icon{color:#176b54}
+.stat-icon.green{background:#def3e8;color:#116b52}
+.stat-icon .ui-icon{width:23px;height:23px}
+.nav-icon{display:grid;place-items:center}
+.nav-icon .ui-icon{width:21px;height:21px}
+.mob-icon{display:grid;place-items:center;width:28px;height:28px}
+.mob-icon .ui-icon{width:24px;height:24px}
+@media(max-width:760px){
+  .stat-icon .ui-icon{width:22px;height:22px}
+  .mob{gap:5px;min-height:48px}
+}
+:root[data-theme=dark] .stat-icon,
+:root[data-theme=dark] .stat-icon.green{background:#244b46;color:#b7f4d6}
+:root[data-theme=dark] .mobile-nav{border-top:1px solid #45606a}
+:root[data-theme=dark] .mob{color:#c0d2da}
+:root[data-theme=dark] .mob.active{color:#80e9c6}
+:root[data-theme=dark] .mob:focus-visible{outline:2px solid #80e9c6;outline-offset:-2px;border-radius:9px}
+:root[data-theme=dark] .nav-icon{color:inherit}
+@media(prefers-color-scheme:dark){
+  :root[data-theme=auto] .stat-icon,
+  :root[data-theme=auto] .stat-icon.green{background:#244b46;color:#b7f4d6}
+  :root[data-theme=auto] .mobile-nav{border-top:1px solid #45606a}
+  :root[data-theme=auto] .mob{color:#c0d2da}
+  :root[data-theme=auto] .mob.active{color:#80e9c6}
+  :root[data-theme=auto] .mob:focus-visible{outline:2px solid #80e9c6;outline-offset:-2px;border-radius:9px}
+  :root[data-theme=auto] .nav-icon{color:inherit}
+}
