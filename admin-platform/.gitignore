@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+var/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.private.jwk
+node_modules/

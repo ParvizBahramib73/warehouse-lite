@@ -1,0 +1,31 @@
+name: Admin platform checks
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'admin-platform/**'
+      - '.github/workflows/admin-ci.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'admin-platform/**'
+      - '.github/workflows/admin-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Test backend and security contracts
+        run: npm test
+        working-directory: admin-platform
+      - name: Syntax checks
+        run: npm run check
+        working-directory: admin-platform
