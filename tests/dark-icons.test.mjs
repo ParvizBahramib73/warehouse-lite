@@ -39,8 +39,15 @@ test('night theme and automatic OS night theme both give icons explicit colors',
 });
 
 test('icon-only update preserves IndexedDB and refreshes the offline PWA shell',()=>{
-  assert.match(sw,/v024-20261129a/);
+  assert.match(sw,/v026-20261129a/);
   assert.match(read('src/data.js'),/DB_NAME='warehouse-lite-v02-irr'/);
-  assert.match(read('package.json'),/"version": "0.2.4"/);
-  assert.match(app,/نسخه ۰\.۲\.۴/);
+  assert.match(read('package.json'),/"version": "0.2.6"/);
+  assert.match(app,/نسخه ۰\.۲\.۶/);
+});
+
+
+test('empty-state illustration replaces the raw square placeholder',()=>{
+  assert.match(app,/const EMPTY_STATE_ICON = `<svg class=\"empty-illustration\"/);
+  assert.doesNotMatch(app,/empty-icon\">□</);
+  assert.match(css,/\.empty \.empty-illustration\{[^}]*stroke:currentColor/);
 });
