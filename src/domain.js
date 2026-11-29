@@ -1,6 +1,8 @@
 /** Anbar Man v0.2.1. All money is stored as safe integer IRR (rial). */
 export const DEFAULT_MARGIN_BPS = 1000; // 10%
 export const UNITS = Object.freeze({piece:'عدد',kg:'کیلوگرم',pack:'بسته',carton:'کارتن',can:'حلب'});
+export const SIMPLE_UNIT_CHOICES = Object.freeze([['kg','کیلو'],['piece','عدد'],['pack','بسته'],['can','حلب'],['carton','کارتن'],['custom','واحد دلخواه']]);
+export function unitLabel(product,unit){return product?.simpleUnit&&unit===product.primaryUnit?(product.customUnitName|| (unit==='kg'?'کیلو':UNITS[unit]||unit)):(UNITS[unit]||unit);}
 export const INVOICE_CUSTODY_NOTICE='تمامی محصولات فوق تا تسویه کامل نزد خریدار امانت میباشد';
 export const normalizeDigits=value=>String(value??'').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[٬,\s]/g,'').replace(/٫/g,'.');
 export function asInteger(value,label='مقدار'){
@@ -22,6 +24,11 @@ export function validDate(value,label='تاریخ'){if(value===''||value==null)r
 }
 export function unitOptions(product){
   if(!product)return[];
+  if(product.simpleUnit){const code=product.primaryUnit;
+    if(!UNITS[code]||(code==='kg'&&product.kind!=='gram')||(code!=='kg'&&product.kind!=='piece'))return [];
+    if(['pack','carton','can'].includes(code)&&product.unitConfigs?.[code]!==1)return [];
+    return [[code,unitLabel(product,code)]];
+  }
   const entries=[[product.kind==='gram'?'kg':'piece',product.kind==='gram'?'کیلوگرم':'عدد']];
   for(const key of ['pack','carton','can'])if((product.unitConfigs?.[key]??(key==='pack'?product.packBase:0))>0)entries.push([key,UNITS[key]]);
   return entries;
@@ -35,6 +42,7 @@ export function packageBase(product,unit){
 }
 export function parseBaseQuantity(product,unit,value){
   if(!product||!['piece','gram'].includes(product.kind))throw new Error('کالای نامعتبر.');
+  if(product.simpleUnit&&unit!==product.primaryUnit)throw new Error('برای این کالا فقط واحد ثبت‌شده مجاز است.');
   if(unit==='kg'&&product.kind==='gram'){
     const grams=asDecimalMilli(value,'مقدار کیلوگرم');if(!grams)throw new Error('مقدار باید مثبت باشد.');return {base:grams,thousandths:grams};
   }
@@ -70,7 +78,7 @@ export function valueForQuantity(product,basePrice,baseAmount){
 export function defaultUnitPrice(product,unit,marginBps=DEFAULT_MARGIN_BPS){
   return unitPriceFromBase(product,calcSuggestedPrice(product.replacementPrice??product.lastBuyPrice??0,marginBps),unit);
 }
-export function stockLabel(p,base=p.stockBase){return `${new Intl.NumberFormat('fa-IR',{maximumFractionDigits:3}).format(p.kind==='gram'?base/1000:base)} ${p.kind==='gram'?'کیلو':'عدد'}`;}
+export function stockLabel(p,base=p.stockBase){const label=p?.simpleUnit?unitLabel(p,p.primaryUnit):(p.kind==='gram'?'کیلو':'عدد');return `${new Intl.NumberFormat('fa-IR',{maximumFractionDigits:3}).format(p.kind==='gram'?base/1000:base)} ${label}`;}
 export function money(value){return `${new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(value??0)} ریال`;}
 export function customerBalance(id,sales,payments,returns=[]){return sales.filter(x=>x.customerId===id&&!x.voided).reduce((s,x)=>s+x.total,0)-payments.filter(x=>x.customerId===id).reduce((s,x)=>s+x.amount,0)-returns.filter(x=>x.customerId===id).reduce((s,x)=>s+x.total,0);}
 export function invoiceOutstanding(sale,payments,returns=[]){return Math.max(0,sale.total-payments.filter(x=>x.saleId===sale.id).reduce((a,x)=>a+x.amount,0)-returns.filter(x=>x.saleId===sale.id).reduce((a,x)=>a+x.total,0));}
@@ -95,7 +103,7 @@ export function validateSaleLines(lines,products,marginBps=DEFAULT_MARGIN_BPS){
     total+=amount;replacementCost+=cost;
     if(!Number.isSafeInteger(total)||!Number.isSafeInteger(replacementCost))throw new Error('مبلغ بیش از حد بزرگ است.');
     required.set(p.id,(required.get(p.id)||0)+qty.base);
-    return {productId:p.id,productName:p.name,unit:line.unit,quantity:normalizeDigits(line.quantity),quantityBase:qty.base,unitPrice:price,amount,replacementCost:cost,replacementProfit:amount-cost,quotedReplacementPrice:p.replacementPrice??p.lastBuyPrice??0,suggestedUnitPrice:defaultUnitPrice(p,line.unit,marginBps)};
+    return {productId:p.id,productName:p.name,unit:line.unit,unitLabel:unitLabel(p,line.unit),quantity:normalizeDigits(line.quantity),quantityBase:qty.base,unitPrice:price,amount,replacementCost:cost,replacementProfit:amount-cost,quotedReplacementPrice:p.replacementPrice??p.lastBuyPrice??0,suggestedUnitPrice:defaultUnitPrice(p,line.unit,marginBps)};
   });
   for(const [id,qty] of required){const p=map.get(id);if(!Number.isSafeInteger(qty)||qty>p.stockBase)throw new Error(`موجودی «${p.name}» کافی نیست.`);}
   return {normalized,required,total,replacementCost,replacementProfit:total-replacementCost};
