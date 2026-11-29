@@ -39,3 +39,23 @@ test('invoice lists, domain, backup, offline shell, and DB migration are return-
  assert.match(sw,/src\/returns\.js/);
  assert.match(sw,/const CACHE = `\$\{PREFIX\}v0[0-9]+-/);
 });
+
+test('customers section keeps a searchable directory with direct sale entry',()=>{
+ const app=read('src/app.js');
+ assert.match(app,/\['directory','فهرست مشتری‌ها'\]/);
+ assert.match(app,/customer-directory-filter/);
+ assert.match(app,/data-customer-sale/);
+ assert.match(app,/startSaleForCustomer/);
+});
+
+test('customer directory search hides nonmatching rows and opens a sale for the selected customer',()=>{
+ const app=read('src/app.js'),css=read('app.css');
+ assert.match(app,/function customerDirectoryContent\(/);
+ assert.match(app,/data-customer-row/);
+ assert.match(app,/normalizeContactQuery\(row\.dataset\.customerRow\)\.includes\(q\)/);
+ assert.match(app,/function startSaleForCustomer\(customerId\)/);
+ assert.match(app,/if\(hasDraft&&\!confirm\(/);
+ assert.match(app,/saleState=\{customerId:customer\.id,customerSearch:customer\.name/);
+ assert.match(app,/setPage\('sales','new'\)/);
+ assert.match(css,/\.list-row\[hidden\],\.empty\[hidden\]\{display:none!important\}/);
+});
