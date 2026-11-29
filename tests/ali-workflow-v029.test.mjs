@@ -21,7 +21,8 @@ test('six simple product units use one identical purchase/sale/stock unit withou
     assert.equal(q.base,code==='kg'?1500:3);
     assert.match(stockLabel(p,code==='kg'?1500:3),new RegExp(code==='custom'?'سطل':code==='kg'?'کیلو':options[0][1]));
     if(code!=='kg'&&code!=='piece'&&code!=='custom')assert.equal(p.unitConfigs[code],1);
-    if(code!=='piece')await assert.rejects(async()=>parseBaseQuantity(p,'piece','2'),/واحد/);
+    if(code==='custom')assert.equal(parseBaseQuantity(p,'piece','2').base,2,'custom label uses internal piece multiplier of one');
+    else if(code!=='piece')await assert.rejects(async()=>parseBaseQuantity(p,'piece','2'),/واحد/);
   }
   const db=new MemoryDb();
   await assert.rejects(()=>addRecord(db,'products',makeProduct('بدون واحد','custom','')),/نام واحد/);
