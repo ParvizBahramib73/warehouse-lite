@@ -1,5 +1,5 @@
 import {TABLES} from './data.js';
-import {parseBaseQuantity,lineTotal} from './domain.js';
+import {parseBaseQuantity,lineTotal,unitOptions} from './domain.js';
 import {buildReturnPlan} from './returns.js';
 const FORMAT='warehouse-lite-preview-2026-encrypted';
 const MAX_FILE_SIZE=25*1024*1024;
@@ -25,6 +25,7 @@ export function validateSnapshot(input){
   const fromLots=new Map(),fromMoves=new Map(),lotConsumption=new Map(),expectedMoves=new Map(),returnedToLots=new Map(),returnedToProducts=new Map();
   for(const p of s.products){if(!p.name||!['piece','gram'].includes(p.kind)||!goodMoney(p.stockBase)||!goodMoney(p.lastBuyPrice)||!goodMoney(p.replacementPrice)||!goodMoney(p.salePrice)||!goodMoney(p.lowBase))throw new Error('مقادیر کالای پشتیبان نامعتبر است.');
     if(p.imageData&&(!/^data:image\/(?:webp|png|jpeg);base64,/.test(p.imageData)||p.imageData.length>400000))throw new Error('تصویر کالای پشتیبان نامعتبر است.');
+    if(p.primaryUnit!==undefined&&!unitOptions(p).some(([key])=>key===p.primaryUnit))throw new Error('واحد پیش‌فرض کالای پشتیبان معتبر نیست.');
     fromLots.set(p.id,0);fromMoves.set(p.id,0);expectedMoves.set(p.id,0);}
   for(const lot of s.purchases){const p=maps.products.get(lot.productId);
     if(!p||(lot.supplierId&&!maps.suppliers.has(lot.supplierId))||!goodMoney(lot.total)||!goodMoney(lot.unitPrice)||!goodMoney(lot.quantityBase)||lot.quantityBase<1||!goodMoney(lot.remainingBase)||lot.remainingBase>lot.quantityBase)throw new Error('اطلاعات خرید در پشتیبان ناسازگار است.');

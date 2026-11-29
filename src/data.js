@@ -1,5 +1,5 @@
 import {buildReturnPlan,creditedForSale} from './returns.js';
-import {asInteger,asPositiveInteger,asDecimalMilli,parseBaseQuantity,lineTotal,validateSaleLines,pricePerBaseUnit,valueForQuantity,calcSuggestedPrice,validDate,tehranDate,isoNow,makeId,invoiceOutstanding} from './domain.js';
+import {asInteger,asPositiveInteger,asDecimalMilli,parseBaseQuantity,lineTotal,validateSaleLines,pricePerBaseUnit,valueForQuantity,calcSuggestedPrice,validDate,tehranDate,isoNow,makeId,invoiceOutstanding,unitOptions} from './domain.js';
 // Fresh v0.2 IRR database for the main application; never reuse the legacy toman database.
 // The earlier v0.1.8 and v0.2 preview stores are intentionally untouched.
 export const DB_NAME='warehouse-lite-v02-irr';
@@ -24,8 +24,11 @@ export async function addRecord(db,table,input){if(!['products','suppliers','cus
   if(table==='products'){
     const kind=input.kind;if(!['piece','gram'].includes(kind))throw new Error('واحد پایه نامعتبر.');
     const unitConfigs={};for(const k of ['pack','carton','can'])unitConfigs[k]=asInteger(input.unitConfigs?.[k]||0,'مقدار واحد');
+    const primaryUnit=String(input.primaryUnit|| (kind==='gram'?'kg':'piece'));
+    const allowed=(kind==='gram'?['kg']:['piece']).concat(['pack','carton','can']);
+    if(!allowed.includes(primaryUnit)||(['pack','carton','can'].includes(primaryUnit)&&!unitConfigs[primaryUnit]))throw new Error('واحد پیش‌فرض کالا یا مقدار تبدیل آن نامعتبر است.');
     const lowBase=asInteger(input.lowBase||0,'حد موجودی');const replacementPrice=asInteger(input.replacementPrice||0,'قیمت جایگزینی');const salePrice=asInteger(input.salePrice??calcSuggestedPrice(replacementPrice),'قیمت فروش');
-    row={id:makeId(),createdAt:now,name:validName(input.name,'کالا'),code:String(input.code||'').trim().slice(0,30),category:String(input.category||'').slice(0,60),kind,packBase:unitConfigs.pack,unitConfigs,lowBase,stockBase:0,lastBuyPrice:0,replacementPrice,salePrice,imageData:input.imageData||'',updatedAt:now};
+    row={id:makeId(),createdAt:now,name:validName(input.name,'کالا'),code:String(input.code||'').trim().slice(0,30),category:String(input.category||'').slice(0,60),kind,primaryUnit,packBase:unitConfigs.pack,unitConfigs,lowBase,stockBase:0,lastBuyPrice:0,replacementPrice,salePrice,imageData:input.imageData||'',updatedAt:now};
   }else if(table==='suppliers')row={id:makeId(),createdAt:now,name:validName(input.name,'تأمین‌کننده'),phone:phone(input.phone)};
   else row={id:makeId(),createdAt:now,name:validName(input.name,'مشتری'),phone:phone(input.phone),district:String(input.district||'').slice(0,100),visitDay:String(input.visitDay||'').slice(0,20),note:String(input.note||'').slice(0,250)};
   const tx=db.transaction(table,'readwrite');const done=completed(tx);tx.objectStore(table).add(row);await done;return row;
@@ -36,6 +39,10 @@ export async function updateProduct(db,input){const tx=db.transaction(['products
     const replacementPrice=asInteger(input.replacementPrice,'قیمت جایگزینی');const salePrice=asInteger(input.salePrice,'قیمت فروش');
     const updated={...p,replacementPrice,salePrice,lowBase:asInteger(input.lowBase??p.lowBase,'حد هشدار'),updatedAt:isoNow()};
     if(input.imageData!==undefined)updated.imageData=input.imageData;
+    if(input.primaryUnit!==undefined){
+      if(!unitOptions(p).some(([key])=>key===input.primaryUnit))throw new Error('واحد پیش‌فرض برای این کالا تعریف نشده است.');
+      updated.primaryUnit=input.primaryUnit;
+    }
     if(p.replacementPrice!==replacementPrice||p.salePrice!==salePrice){tx.objectStore('priceHistory').add({id:makeId(),productId:p.id,createdAt:isoNow(),oldReplacement:p.replacementPrice||0,newReplacement:replacementPrice,oldSale:p.salePrice||0,newSale:salePrice});}
     tx.objectStore('products').put(updated);await done;return updated;
   }catch(e){abort(tx);await done.catch(()=>{});throw e;}

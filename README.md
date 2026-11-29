@@ -1,4 +1,4 @@
-# انبار من | Anbar Man — 0.2.2
+# انبار من | Anbar Man — 0.2.3
 
 Offline-first Persian warehouse / purchasing / invoicing application (PWA).
 
@@ -23,19 +23,19 @@ The previous 0.1.8 program has been replaced on the main URL **at the user's req
 
 ## Upgrading and storage
 
-- New root v0.2.2 uses IndexedDB name `warehouse-lite-v02-irr`, **not** the legacy v0.1.8 Toman database (`warehouse-lite-v01`) nor the `/preview/v0.2/` database (`warehouse-lite-feedback-preview-v02`). These databases are on the same origin but are deliberately separated. No legacy Toman -> Rial migration runs.
+- New root v0.2.3 uses IndexedDB name `warehouse-lite-v02-irr`, **not** the legacy v0.1.8 Toman database (`warehouse-lite-v01`) nor the `/preview/v0.2/` database (`warehouse-lite-feedback-preview-v02`). These databases are on the same origin but are deliberately separated. No legacy Toman -> Rial migration runs.
 - The web manifest keeps the root app identity `./` for installed-PWA continuity; the service worker removes only its own old version cache and the legacy root shell cache, not the preview's caches.
-- Old 0.1.8 backups are not importable into v0.2.2. v0.2 IRR backup format can be restored with validation and explicit user confirmation; however a live second-device restore test remains **NOT RUN**.
+- Old 0.1.8 backups are not importable into v0.2.3. v0.2 IRR backup format can be restored with validation and explicit user confirmation; however a live second-device restore test remains **NOT RUN**.
 - Data lives on **one device/browser** with no backend/synchronization. Export encrypted backups regularly and keep copies off the device.
 
 ## Verification and limitations
 
-Run `npm test` (Node.js 22) and `npm run build` for the static bundle. Real Android, full browser E2E, second-device restore, inventory refunds/voids and accountant acceptance are **NOT VERIFIED**. Removal of the preview label is branding, not a claim of accounting certification. The former v0.1.8 visit-route management screen is not present in this v0.2.2 generation; it can be recovered from git history. Validate financial workflows with synthetic data before entering production records.
+Run `npm test` (Node.js 22) and `npm run build` for the static bundle. Real Android, full browser E2E, second-device restore, inventory refunds/voids and accountant acceptance are **NOT VERIFIED**. Removal of the preview label is branding, not a claim of accounting certification. The former v0.1.8 visit-route management screen is not present in this v0.2.3 generation; it can be recovered from git history. Validate financial workflows with synthetic data before entering production records.
 
 No real customer, invoice, supplier or business information is committed to this repository.
 
 
-## مرجوعی فاکتورها در نسخه 0.2.2
+## مرجوعی فاکتورها در نسخه 0.2.3
 
 - از «فروش ← فاکتورها ← ثبت مرجوعی» اقلام و مقدار مرجوعی را انتخاب کنید؛ امکان مرجوعی جزئی و چند قلم در یک سند وجود دارد.
 - برای **کالای سالم**، موجودی به همان دوره‌های خرید اولیه برمی‌گردد. تاریخ انقضای دوره حفظ می‌شود و کالای منقضی قابل فروش نیست.
@@ -46,3 +46,18 @@ No real customer, invoice, supplier or business information is committed to this
 - نام و پیوند شخصی سازنده فقط در «تنظیمات ← پشتیبانی» نمایش داده می‌شود.
 
 پیش از ورود اطلاعات حساس، یک خرید و فروش ساختگی با مرجوعی سالم و آسیب‌دیده، پشتیبان و بازیابی را در دستگاه اصلی بررسی کنید.
+
+
+## v0.2.3 — بازخورد جدید علی
+
+- لمس شماره تلفن مشتری/تأمین‌کننده لینک `tel:` را به شماره‌گیر گوشی باز می‌کند (ممکن است برای شماره‌گیری نهایی تأیید دستگاه لازم باشد).
+- واحد پیش‌فرض خرید و فروش هنگام تعریف/ویرایش محصول قابل انتخاب است: عدد، کیلو، بسته، حلب یا کارتن. واحدهای بسته‌بندی فقط با ثبت مقدار تبدیل به عدد/کیلو معتبر می‌شوند. موجودی تاریخی و ساختار اصلی IndexedDB تغییر نمی‌کند.
+- فرم خرید، فروش، دریافت و ثبت چک، مشتری یا تأمین‌کننده را پس از نوشتن حداقل دو حرف جست‌وجو و حداکثر هشت پیشنهاد نشان می‌دهد؛ فهرست کامل پیش‌فرض نمایش داده نمی‌شود.
+- ویژگی‌های autocomplete، autocorrect و spellcheck ورودی‌های برنامه غیرفعال شده‌اند؛ پیشنهادهای **صفحه‌کلید Android/Gboard** تحت کنترل کامل وب‌اپ نیستند و ممکن است لازم باشد در تنظیمات صفحه‌کلید غیرفعال شوند.
+- تصویر قابل اشتراک‌گذاری فاکتور بازطراحی شد: سربرگ آبی، اطلاعات مشتری و سند، جدول خوانا، جمع اصلی/مرجوعی و مبلغ به حروف. تمام مبالغ با ارقام لاتین و جداکننده سه‌رقمی باقی می‌مانند.
+- بخش «گزارش‌ها» با جدول فروش، موجودی و مطالبات، خروجی تصویر (حداکثر ۲۵ ردیف اول با جمع کل)، و چاپ/PDF کامل اضافه شد.
+- «مشتریان ← گردش حساب» به‌ترتیب تاریخ، ستون بدهکار برای فاکتور و ستون بستانکار برای دریافت و مرجوعی با مانده تجمعی نمایش می‌دهد. دریافت وجه فرضی از مرجوعی ایجاد نمی‌شود.
+
+### سازگاری و آزمون
+
+پایگاه داده `warehouse-lite-v02-irr` و نام جدول‌ها/نسخه دیتابیس `2` حفظ می‌شوند. `primaryUnit` یک ترجیح اختیاری در رکورد کالا است و در پشتیبان رمزگذاری‌شده همان فرمت نسخه ۳ ذخیره می‌شود. آزمایش واقعی Chrome/Android و مرورگر نصب‌شده باید با اطلاعات آزمایشی انجام شود.

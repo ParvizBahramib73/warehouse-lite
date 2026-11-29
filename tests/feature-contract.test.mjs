@@ -37,5 +37,5 @@ test('invoice lists, domain, backup, offline shell, and DB migration are return-
  assert.match(backup,/normalizeSnapshot/);
  assert.match(backup,/buildReturnPlan/);
  assert.match(sw,/src\/returns\.js/);
- assert.match(sw,/v022-/);
+ assert.match(sw,/v023-/);
 });
