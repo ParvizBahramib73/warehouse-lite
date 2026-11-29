@@ -345,3 +345,11 @@
   .topbar { flex-wrap: wrap; }
   .top-right { justify-content: flex-start; }
 }
+
+/* v0.2.7: preserve WCAG AA text contrast for buttons on light / dark / auto themes. */
+.btn.primary { background: #0b755f; color: #fff; }
+:root[data-theme=dark] .btn.soft { color: #b7f4d6; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme=auto] .btn.soft { color: #b7f4d6; }
+}
+.empty strong { color: var(--ink); }
