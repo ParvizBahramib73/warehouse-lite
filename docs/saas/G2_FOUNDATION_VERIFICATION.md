@@ -4,12 +4,12 @@
 
 ## اجرای ثبت‌شدهٔ MySQL واقعی
 
-- Source commit: `fa28b0f131a2d9488aec5f4381774d9a2052b4ea`.
+- Source commit: `46bc33f382ee9f2f3d4f90f846316652eed6e76e`.
 - G1 base: `8de8d4ab7016afc267744a4bd70d360f485ed06d`.
-- PR merge commit آزموده‌شده: `a48523c3d55f9ad6e475347c0094c91eb482fb46`.
-- [GitHub Actions run 46473279342](https://github.com/ParvizBahramib73/warehouse-lite/actions/runs/46473279342)، job `142040600471`، نتیجه `success`.
+- PR merge commit آزموده‌شده: `0377290aabac90abb19959bae95330f093131268`.
+- [GitHub Actions run 46475410227](https://github.com/ParvizBahramib73/warehouse-lite/actions/runs/46475410227)، job `142048154789`، نتیجه `success`.
 - محیط: Ubuntu 24.04، PHP 8.4.28، MySQL 8.0.46، Node 22.23.5.
-- پایان job: `2026-11-30T17:26:57Z`، برابر با ساعت ۲۰:۵۶:۵۷ تهران.
+- زمان ثبت خروجی suiteها: ۳۰ نوامبر ۲۰۲۶، ساعت ۱۷:۳۸ UTC، برابر با ۲۱:۰۸ تهران.
 - MySQL داخل CI مستقل و دورریختنی بود. موتور پیش‌فرض همان سرور آزمایشی عمداً MyISAM شد تا الزام صریح InnoDB اثبات شود. این تنظیم روی هاست مالک اجرا نشد.
 
 | بررسی | نتیجهٔ اجرا | چه چیزی اثبات شد |
@@ -17,9 +17,10 @@
 | PHP syntax | موفق | فایل‌های PHP موجود در commit آزموده‌شده parse شدند |
 | fixtureهای دامنهٔ PHP | ۶۳/۶۳ | حساب صحیح ریال/مقدار، FEFO، سهم هزینه و قواعد ثابت انتخاب‌شده |
 | CLI runtime probe | موفق | allowlist خروجی، opt-in نوشتن، مرز مسیر، mode خصوصی، lock و cleanup |
+| template وب موقت | ۵۶/۵۶ | رد درخواست نامعتبر، محدودیت مسیر/زمان/مجوز و گزارش خصوصی؛ با state مصنوعی وب‌سرور |
 | migration | ۱۸/۱۸؛ ۶۰ جدول | InnoDB، قفل migration، checksum، ادامه پس از checkpoint و توقف در drift/حالت مبهم DDL |
 | tenant/تراکنش/رقابت | ۱۲۰/۱۲۰ | دو tenant مصنوعی، FK مرکب، rollback کامل، idempotency، انقضای دسترسی، journal/projection و دو process مستقلِ هم‌پوشان |
-| مجوز کاربر runtime | ۳۶/۳۶ | ثبت مجاز با حساب واقعاً محدود و رد تغییر/حذف سوابق ثبت‌شده و دسترسی ممتاز |
+| مجوز کاربر runtime | ۴۰/۴۰ | ثبت مجاز با حساب واقعاً محدود و رد تغییر/حذف سوابق، خواندن ایمیل/هش رمز و دسترسی ممتاز |
 | خالی‌بودن مقصد restore | ۲/۲ | مقصد جدا و خالی پیش از import |
 | dump/restore مستقل | ۱۳۴/۱۳۴ | schema/engine، شمارش و digest داده‌های همهٔ جدول‌ها، binary/JSON و تطبیق موجودی هر دو tenant |
 | آزمون‌های JS ریشه | ۱۰۶/۱۰۶ | ۶۷ آزمون قبلی و ۳۹ آزمون parity/MemoryDb جدید |
@@ -30,7 +31,7 @@
 
 ## بررسی تکمیلی ابزار وب
 
-در همان روز، `backend/ops/tests/staging-web-probe-test.py` با PHP 8.4.28 محلی اجرا شد: **۵۶ assertion موفق**. template غیرفعال پیش‌فرض، رد method/token/هویت/زمان نامعتبر، محدودیت مسیر و mode، نبود write در درخواست ردشده، گزارش خصوصی، cleanup و عدم بازنویسی گزارش قبلی بررسی شدند.
+در همان روز، `backend/ops/tests/staging-web-probe-test.py` با PHP 8.4.28 هم محلی و هم در CI بالا اجرا شد: **۵۶ assertion موفق در هر اجرا**. template غیرفعال پیش‌فرض، رد method/token/هویت/زمان نامعتبر، محدودیت مسیر و mode، نبود write در درخواست ردشده، گزارش خصوصی، cleanup و عدم بازنویسی گزارش قبلی بررسی شدند.
 
 TLS و `REMOTE_USER` در این تست state مصنوعی router خصوصی بودند. این شاهد، احراز وب‌سرور، HTTPS یا PHP واقعی cPanel را اثبات نمی‌کند. template فقط برای اجرای موقت طبق [runbook هاست](HOSTING_STAGING_RUNBOOK.md) آماده است.
 
