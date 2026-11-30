@@ -34,6 +34,10 @@
 | ۵ | change feed و sync، outbox PWA و محدودکردن cache worker | bootstrap سازگار، چند دستگاه، نمایش تعارض، retry بدون duplicate و عدم انتقال IndexedDB قدیمی. |
 | ۶ | قرارداد و hooks consent، audit و notification برای G3 | دادهٔ synthetic، audit قابل بررسی و کنترل Admin و revoke به‌صورت fail-closed. |
 
-G3 برای ورود واقعی، MFA، رضایت و پنل ادمین است. G4 گیت backup، restore، امنیت، موبایل و ظرفیت را می‌بندد. G5 با تأیید مستقل مالک انتشار می‌دهد. ایجاد credential، دیتابیس، migration، DNS و deploy در این PR انجام نمی‌شوند.
+G3 برای ورود واقعی، MFA، رضایت و پنل ادمین است. G4 گیت backup، restore، امنیت، موبایل و ظرفیت را می‌بندد. G5 با تأیید مستقل مالک انتشار می‌دهد. PR طراحی شمارهٔ ۷ شامل ایجاد credential، دیتابیس، migration، DNS و deploy نیست؛ اجرای جداگانهٔ G2 در پایین ثبت شده است.
 
-قبل از نوشتن PHP در G2، مالک تصمیم‌های مانع در [فهرست تصمیم‌ها](DECISIONS_REQUIRED.md) و شواهد G0 را تأیید کند. نخستین خروجی G2 در staging مصوب، migration خالی InnoDB و قراردادهای parity است. قرارداد wire از [OpenAPI](openapi.yaml) و منطق پذیرش از [قواعد دامنه](DOMAIN_RULES.md) گرفته می‌شود.
+توسعهٔ محلی و CI مصنوعی G2 طبق [مجوز ثبت‌شدهٔ مالک](DECISIONS_REQUIRED.md) شروع شده است؛ بازماندن شواهد هاست فقط اجرای وابسته به همان هاست و انتشار را محدود می‌کند. اجرای migration روی staging واقعی به محیط مشخص و مجاز نیاز دارد. قرارداد wire از [OpenAPI](openapi.yaml) و منطق پذیرش از [قواعد دامنه](DOMAIN_RULES.md) گرفته می‌شود.
+
+## وضعیت اجرای G2-A · ۳۰ نوامبر ۲۰۲۶
+
+زیربنای PHP/MySQL در [PR شمارهٔ ۸](https://github.com/ParvizBahramib73/warehouse-lite/pull/8) جدا از PR طراحی پیاده شده است. شرح دقیق قابلیت‌های داخلی و کارهای باقی‌مانده در [backend/README.md](../../backend/README.md) و شواهد اجرا در [گزارش تأیید](G2_FOUNDATION_VERIFICATION.md) ثبت می‌شوند. وجود schema و fixture به معنی پیاده‌شدن تمام APIها، auth، Admin یا sync نیست. پاسخ تازهٔ پشتیبانی نیز در [شواهد هاست](HOSTING_EVIDENCE.md) ثبت شده و G0 انتشار هنوز باز است.

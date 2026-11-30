@@ -1,0 +1,110 @@
+name: PHP MySQL foundation
+
+on:
+  push:
+    branches: [feature/g2-php-mysql-foundation]
+  pull_request:
+    branches: [master, feature/php-mysql-saas-foundation]
+    paths:
+      - 'backend/**'
+      - 'tests/fixtures/domain/**'
+      - 'tests/saas-domain-fixtures.test.mjs'
+      - '.github/workflows/backend.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  mysql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    services:
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_ROOT_PASSWORD: synthetic-ci-only
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: anbar_test_migrations
+        ports:
+          - 33060:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -psynthetic-ci-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      ANBAR_ENV: test
+      ANBAR_DB_HOST: 127.0.0.1
+      ANBAR_DB_PORT: 33060
+      ANBAR_DB_USER: root
+      ANBAR_DB_PASSWORD: synthetic-ci-only
+      ANBAR_DB_NAME: anbar_test_migrations
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, bcmath, mbstring, intl, curl, fileinfo, sodium
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact runtime versions and isolated database setup
+        run: |
+          php --version
+          node --version
+          php <<'PHP'
+          <?php
+          $pdo = new PDO('mysql:host='.getenv('ANBAR_DB_HOST').';port='.getenv('ANBAR_DB_PORT'), getenv('ANBAR_DB_USER'), getenv('ANBAR_DB_PASSWORD'), [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+          echo 'MySQL '.$pdo->query('SELECT VERSION()')->fetchColumn().PHP_EOL;
+          // Prove explicit InnoDB creation even with the hosting default MyISAM.
+          $pdo->exec("SET GLOBAL default_storage_engine='MyISAM'");
+          foreach (['anbar_test_integration','anbar_test_privileges','anbar_test_restore'] as $name) {
+              $pdo->exec('CREATE DATABASE '.$name.' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+          }
+          PHP
+      - name: PHP syntax, exact domain fixtures and host-probe safety
+        run: |
+          find backend -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
+          php backend/tests/domain.php
+          php backend/ops/tests/runtime-probe-test.php
+          python3 backend/ops/tests/staging-web-probe-test.py --php "$(command -v php)"
+      - name: Migrations, advisory lock, interruption, checksums and drift
+        run: php backend/tests/migrations.php
+      - name: Tenant isolation, journal reconciliation and concurrent commands
+        env:
+          ANBAR_DB_NAME: anbar_test_integration
+        run: php backend/tests/integration.php
+      - name: Runtime user grants and immutable records
+        env:
+          ANBAR_DB_NAME: anbar_test_privileges
+        run: php backend/tests/privileges.php
+      - name: Restore a consistent synthetic dump into a separate empty database
+        env:
+          ANBAR_DB_NAME: anbar_test_integration
+          ANBAR_MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          umask 077
+          trap 'rm -f -- "$RUNNER_TEMP/anbar-synthetic.sql"' EXIT
+          php backend/tests/restore.php assert-empty
+          docker exec -e MYSQL_PWD="$ANBAR_DB_PASSWORD" "$ANBAR_MYSQL_CONTAINER" \
+            mysqldump --user=root --single-transaction --set-gtid-purged=OFF \
+            --no-tablespaces --skip-add-drop-table --hex-blob --default-character-set=utf8mb4 \
+            anbar_test_integration > "$RUNNER_TEMP/anbar-synthetic.sql"
+          test -s "$RUNNER_TEMP/anbar-synthetic.sql"
+          docker exec -i -e MYSQL_PWD="$ANBAR_DB_PASSWORD" "$ANBAR_MYSQL_CONTAINER" \
+            mysql --user=root --default-character-set=utf8mb4 anbar_test_restore < "$RUNNER_TEMP/anbar-synthetic.sql"
+          php backend/tests/restore.php verify
+      - name: Legacy PWA, domain parity and build regression
+        run: |
+          npm test
+          npm run build
+          npm --prefix preview/v0.2 test
+          npm --prefix preview/v0.2 run build

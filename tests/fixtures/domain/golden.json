@@ -1,0 +1,1332 @@
+{
+  "format": 1,
+  "source_commit": "8639dd37fe58bc808cb0a290b5dab6a190f5bab3",
+  "currency": "IRR",
+  "business_day": "2026-11-30",
+  "numeric_encoding": "decimal strings",
+  "rules": [
+    {
+      "id": "D01",
+      "title": "Base quantity and normalized digits",
+      "cases": [
+        {
+          "id": "one-gram",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "500",
+                "carton": "2000"
+              }
+            },
+            "kg",
+            "۰٫۰۰۱"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": {
+            "base": "1",
+            "thousandths": "1"
+          }
+        },
+        {
+          "id": "persian-kilograms",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "500",
+                "carton": "2000"
+              }
+            },
+            "kg",
+            "۱٫۲۵۰"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": {
+            "base": "1250",
+            "thousandths": "1250"
+          }
+        },
+        {
+          "id": "zero-rejected",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "500",
+                "carton": "2000"
+              }
+            },
+            "kg",
+            "0"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "four-decimals-rejected",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "500",
+                "carton": "2000"
+              }
+            },
+            "kg",
+            "1.0001"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "fractional-piece-rejected",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "piece",
+              "unitConfigs": {
+                "pack": "12"
+              }
+            },
+            "piece",
+            "1.2"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "unsafe-base-rejected",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "500",
+                "carton": "2000"
+              }
+            },
+            "kg",
+            "9007199254741"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "wire-thousandths-overflow",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "piece",
+              "unitConfigs": {
+                "pack": "12"
+              }
+            },
+            "piece",
+            "9007199254741"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true,
+          "note": "SaaS caps stored input_thousandths as well as base; legacy parser omitted this check."
+        }
+      ],
+      "remaining_mysql_acceptance": []
+    },
+    {
+      "id": "D02",
+      "title": "Package conversion",
+      "cases": [
+        {
+          "id": "two-500g-packs",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "500",
+                "carton": "2000"
+              }
+            },
+            "pack",
+            "٢"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": {
+            "base": "1000",
+            "thousandths": "2000"
+          }
+        },
+        {
+          "id": "undefined-unit",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "500",
+                "carton": "2000"
+              }
+            },
+            "can",
+            "1"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "zero-factor",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "gram",
+              "unitConfigs": {
+                "pack": "0"
+              }
+            },
+            "pack",
+            "1"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "factor-overflow",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "piece",
+              "unitConfigs": {
+                "pack": "9007199254740991"
+              }
+            },
+            "pack",
+            "2"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Freeze unit code, label and factor with the posted document."
+      ]
+    },
+    {
+      "id": "D03",
+      "title": "Simple and custom units",
+      "cases": [
+        {
+          "id": "custom-piece",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "piece",
+              "simpleUnit": true,
+              "primaryUnit": "piece",
+              "customUnitName": "سطل"
+            },
+            "piece",
+            "3"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": {
+            "base": "3",
+            "thousandths": "3000"
+          }
+        },
+        {
+          "id": "custom-forbids-pack",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "piece",
+              "simpleUnit": true,
+              "primaryUnit": "piece",
+              "customUnitName": "سطل"
+            },
+            "pack",
+            "1"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "simple-package-factor-one",
+          "operation": "quantity",
+          "args": [
+            {
+              "kind": "piece",
+              "simpleUnit": true,
+              "primaryUnit": "pack",
+              "unitConfigs": {
+                "pack": "1"
+              }
+            },
+            "pack",
+            "4"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": {
+            "base": "4",
+            "thousandths": "4000"
+          }
+        },
+        {
+          "id": "trim-label",
+          "operation": "customLabel",
+          "args": [
+            "  سطل  "
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "سطل"
+        },
+        {
+          "id": "blank-label",
+          "operation": "customLabel",
+          "args": [
+            " "
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true
+        },
+        {
+          "id": "unsafe-label",
+          "operation": "customLabel",
+          "args": [
+            "<سطل>"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true
+        }
+      ],
+      "remaining_mysql_acceptance": []
+    },
+    {
+      "id": "D04",
+      "title": "Exact IRR rounding and bounds",
+      "cases": [
+        {
+          "id": "half-rial-up",
+          "operation": "lineTotal",
+          "args": [
+            "1",
+            "500"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "1"
+        },
+        {
+          "id": "below-half",
+          "operation": "lineTotal",
+          "args": [
+            "1",
+            "499"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "0"
+        },
+        {
+          "id": "zero-sale-price",
+          "operation": "lineTotal",
+          "args": [
+            "0",
+            "1000"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "0"
+        },
+        {
+          "id": "exact-upper-limit",
+          "operation": "lineTotal",
+          "args": [
+            "9007199254740991",
+            "1000"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "9007199254740991"
+        },
+        {
+          "id": "intermediate-over-int64",
+          "operation": "ratioHalfUp",
+          "args": [
+            "9007199254740991",
+            "9007199254740991",
+            "9007199254740991"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "9007199254740991"
+        },
+        {
+          "id": "result-overflow",
+          "operation": "lineTotal",
+          "args": [
+            "9007199254740991",
+            "1001"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "sum-overflow",
+          "operation": "sum",
+          "args": [
+            [
+              "9007199254740991",
+              "1"
+            ]
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true
+        },
+        {
+          "id": "negative-price",
+          "operation": "lineTotal",
+          "args": [
+            "-1",
+            "1000"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        }
+      ],
+      "remaining_mysql_acceptance": []
+    },
+    {
+      "id": "D05",
+      "title": "Suggested margin",
+      "cases": [
+        {
+          "id": "default-ten-percent",
+          "operation": "suggestedPrice",
+          "args": [
+            "100",
+            "1000"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "110"
+        },
+        {
+          "id": "ceil-one-rial",
+          "operation": "suggestedPrice",
+          "args": [
+            "1",
+            "1000"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "2"
+        },
+        {
+          "id": "settings-upper-bound",
+          "operation": "suggestedPrice",
+          "args": [
+            "100",
+            "50000"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "600"
+        },
+        {
+          "id": "settings-over-bound",
+          "operation": "suggestedPrice",
+          "args": [
+            "100",
+            "50001"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true,
+          "note": "Standalone legacy calcSuggestedPrice allows 100000; persisted settings cap is 50000."
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Purchase seeds zero replacement price, preserves manually configured nonzero price."
+      ]
+    },
+    {
+      "id": "D06",
+      "title": "Independent historical lot cost rounding",
+      "cases": [
+        {
+          "id": "first-third",
+          "operation": "ratioHalfUp",
+          "args": [
+            "100",
+            "1",
+            "3"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "33"
+        },
+        {
+          "id": "second-third",
+          "operation": "ratioHalfUp",
+          "args": [
+            "100",
+            "1",
+            "3"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "33"
+        },
+        {
+          "id": "last-third-still-33",
+          "operation": "ratioHalfUp",
+          "args": [
+            "100",
+            "1",
+            "3"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "33",
+          "note": "Preserve legacy 33+33+33=99; do not silently change to residual absorption."
+        },
+        {
+          "id": "remaining-two-thirds",
+          "operation": "ratioHalfUp",
+          "args": [
+            "100",
+            "2",
+            "3"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "67"
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Reconcile inventory quantity independently of this documented one-rial cost discrepancy."
+      ]
+    },
+    {
+      "id": "D07",
+      "title": "Deterministic FEFO",
+      "cases": [
+        {
+          "id": "expiry-then-created-then-id",
+          "operation": "fefo",
+          "args": [
+            [
+              {
+                "id": "expired",
+                "expiry_date": "2026-11-29",
+                "created_at": "2026-01-01 00:00:00",
+                "quantity_base": "5",
+                "remaining_base": "5",
+                "total_amount": "500"
+              },
+              {
+                "id": "undated",
+                "expiry_date": null,
+                "created_at": "2025-01-01 00:00:00",
+                "quantity_base": "5",
+                "remaining_base": "5",
+                "total_amount": "1000"
+              },
+              {
+                "id": "tie-b",
+                "expiry_date": "2026-12-01",
+                "created_at": "2026-01-01 00:00:00",
+                "quantity_base": "2",
+                "remaining_base": "2",
+                "total_amount": "200"
+              },
+              {
+                "id": "today",
+                "expiry_date": "2026-11-30",
+                "created_at": "2026-09-01 00:00:00",
+                "quantity_base": "1",
+                "remaining_base": "1",
+                "total_amount": "100"
+              },
+              {
+                "id": "tie-a",
+                "expiry_date": "2026-12-01",
+                "created_at": "2026-01-01 00:00:00",
+                "quantity_base": "2",
+                "remaining_base": "2",
+                "total_amount": "200"
+              }
+            ],
+            "6",
+            "2026-11-30"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": [
+            {
+              "lot_id": "today",
+              "quantity_base": "1",
+              "acquisition_cost": "100"
+            },
+            {
+              "lot_id": "tie-a",
+              "quantity_base": "2",
+              "acquisition_cost": "200"
+            },
+            {
+              "lot_id": "tie-b",
+              "quantity_base": "2",
+              "acquisition_cost": "200"
+            },
+            {
+              "lot_id": "undated",
+              "quantity_base": "1",
+              "acquisition_cost": "200"
+            }
+          ]
+        },
+        {
+          "id": "expired-stock-not-sellable",
+          "operation": "fefo",
+          "args": [
+            [
+              {
+                "id": "expired",
+                "expiry_date": "2026-11-29",
+                "created_at": "2026-01-01 00:00:00",
+                "quantity_base": "5",
+                "remaining_base": "5",
+                "total_amount": "500"
+              },
+              {
+                "id": "undated",
+                "expiry_date": null,
+                "created_at": "2025-01-01 00:00:00",
+                "quantity_base": "5",
+                "remaining_base": "5",
+                "total_amount": "1000"
+              },
+              {
+                "id": "tie-b",
+                "expiry_date": "2026-12-01",
+                "created_at": "2026-01-01 00:00:00",
+                "quantity_base": "2",
+                "remaining_base": "2",
+                "total_amount": "200"
+              },
+              {
+                "id": "today",
+                "expiry_date": "2026-11-30",
+                "created_at": "2026-09-01 00:00:00",
+                "quantity_base": "1",
+                "remaining_base": "1",
+                "total_amount": "100"
+              },
+              {
+                "id": "tie-a",
+                "expiry_date": "2026-12-01",
+                "created_at": "2026-01-01 00:00:00",
+                "quantity_base": "2",
+                "remaining_base": "2",
+                "total_amount": "200"
+              }
+            ],
+            "11",
+            "2026-11-30"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true
+        },
+        {
+          "id": "invalid-calendar-date",
+          "operation": "date",
+          "args": [
+            "2026-02-30"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "error": true
+        },
+        {
+          "id": "leap-day",
+          "operation": "date",
+          "args": [
+            "2028-02-29"
+          ],
+          "php_domain": true,
+          "legacy_domain": true,
+          "expect": "2028-02-29"
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Aggregate duplicate product lines and lock all required rows before allocation; concurrent last-item sale and rollback tested in MySQL."
+      ]
+    },
+    {
+      "id": "D08",
+      "title": "Atomic batch purchase",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Two repeated product lines create two independent lots with summed stock.",
+        "Invalid second line leaves no purchase, lot, movement, price update or cheque."
+      ],
+      "scenario": {
+        "lines": [
+          {
+            "unit": "piece",
+            "quantity": "2",
+            "unitPrice": "100"
+          },
+          {
+            "unit": "piece",
+            "quantity": "3",
+            "unitPrice": "200"
+          }
+        ],
+        "total": "800",
+        "stock": "5",
+        "invalidSecondQuantity": "1.5",
+        "lots": 2
+      }
+    },
+    {
+      "id": "D09",
+      "title": "One cheque per purchase batch",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Three lines create exactly one pending cheque equal to batch total.",
+        "Missing cheque due date rolls back the complete batch."
+      ],
+      "scenario": {
+        "lines": [
+          {
+            "unit": "piece",
+            "quantity": "1",
+            "unitPrice": "100"
+          },
+          {
+            "unit": "piece",
+            "quantity": "2",
+            "unitPrice": "200"
+          },
+          {
+            "unit": "piece",
+            "quantity": "3",
+            "unitPrice": "300"
+          }
+        ],
+        "total": "1400",
+        "cheques": 1,
+        "status": "pending",
+        "number": "SYNTHETIC-42",
+        "dueDate": "2099-01-15"
+      }
+    },
+    {
+      "id": "D10",
+      "title": "Immutable invoice snapshots",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Customer phone/address and product unit/label/prices remain frozen after catalog changes.",
+        "WL-YYYYMMDD-XXXXXX is reserved atomically within the tenant."
+      ],
+      "scenario": {
+        "customer": {
+          "name": "خریدار ساختگی",
+          "phone": "000000001",
+          "address": "نشانی ساختگی اول"
+        },
+        "updatedCustomer": {
+          "name": "نام جدید",
+          "phone": "000000002",
+          "address": "نشانی ساختگی دوم"
+        },
+        "customLabel": "سطل",
+        "quantity": "2",
+        "unitPrice": "120",
+        "total": "240"
+      }
+    },
+    {
+      "id": "D11",
+      "title": "Initial and later payments",
+      "cases": [
+        {
+          "id": "invoice-remaining",
+          "operation": "invoiceOutstanding",
+          "args": [
+            "100",
+            "30",
+            "20"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "50"
+        },
+        {
+          "id": "invoice-credit-floor",
+          "operation": "invoiceOutstanding",
+          "args": [
+            "100",
+            "100",
+            "25"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "0"
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Initial zero amount creates no receipt; above-total amount fails atomically.",
+        "Later payment positive and same customer; concurrent collections never exceed remaining invoice amount."
+      ],
+      "scenario": {
+        "invoiceTotal": "100",
+        "initialZeroReceipts": 0,
+        "initialOver": "101",
+        "laterZero": "0",
+        "laterValid": "60",
+        "laterOver": "41"
+      }
+    },
+    {
+      "id": "D12",
+      "title": "Unallocated credit",
+      "cases": [
+        {
+          "id": "credit-balance-negative",
+          "operation": "customerBalance",
+          "args": [
+            "100",
+            "100",
+            "25"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "-25"
+        },
+        {
+          "id": "unallocated-credit-customer",
+          "operation": "customerBalance",
+          "args": [
+            "150000",
+            "110000",
+            "0"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "40000"
+        },
+        {
+          "id": "unallocated-does-not-pay-invoice",
+          "operation": "invoiceOutstanding",
+          "args": [
+            "100000",
+            "70000",
+            "0"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "30000"
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Unallocated receipt changes customer balance but not invoice allocations; no automatic cash refund."
+      ],
+      "scenario": {
+        "sales": [
+          "100000",
+          "50000"
+        ],
+        "linkedPayments": "70000",
+        "unallocatedPayments": "40000",
+        "customerBalance": "40000",
+        "invoiceOutstanding": "30000"
+      }
+    },
+    {
+      "id": "D13",
+      "title": "Cheque transition matrix",
+      "cases": [
+        {
+          "id": "pending-to-pending",
+          "operation": "cheque",
+          "args": [
+            "pending",
+            "pending"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "pending-to-paid",
+          "operation": "cheque",
+          "args": [
+            "pending",
+            "paid"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "pending-to-returned",
+          "operation": "cheque",
+          "args": [
+            "pending",
+            "returned"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "pending-to-cancelled",
+          "operation": "cheque",
+          "args": [
+            "pending",
+            "cancelled"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "paid-to-pending",
+          "operation": "cheque",
+          "args": [
+            "paid",
+            "pending"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": false
+        },
+        {
+          "id": "paid-to-paid",
+          "operation": "cheque",
+          "args": [
+            "paid",
+            "paid"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "paid-to-returned",
+          "operation": "cheque",
+          "args": [
+            "paid",
+            "returned"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": false
+        },
+        {
+          "id": "paid-to-cancelled",
+          "operation": "cheque",
+          "args": [
+            "paid",
+            "cancelled"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": false
+        },
+        {
+          "id": "returned-to-pending",
+          "operation": "cheque",
+          "args": [
+            "returned",
+            "pending"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "returned-to-paid",
+          "operation": "cheque",
+          "args": [
+            "returned",
+            "paid"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "returned-to-returned",
+          "operation": "cheque",
+          "args": [
+            "returned",
+            "returned"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "returned-to-cancelled",
+          "operation": "cheque",
+          "args": [
+            "returned",
+            "cancelled"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "cancelled-to-pending",
+          "operation": "cheque",
+          "args": [
+            "cancelled",
+            "pending"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "cancelled-to-paid",
+          "operation": "cheque",
+          "args": [
+            "cancelled",
+            "paid"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "cancelled-to-returned",
+          "operation": "cheque",
+          "args": [
+            "cancelled",
+            "returned"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        },
+        {
+          "id": "cancelled-to-cancelled",
+          "operation": "cheque",
+          "args": [
+            "cancelled",
+            "cancelled"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": true
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Append event with actor, reason and prior/new state; validate under lock. This matrix preserves domain behavior and does not grant business authorization."
+      ]
+    },
+    {
+      "id": "D14",
+      "title": "Partial return residual",
+      "cases": [
+        {
+          "id": "return-first-third",
+          "operation": "returnShare",
+          "args": [
+            "100",
+            "3",
+            "1",
+            "0",
+            "0"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "33"
+        },
+        {
+          "id": "return-second-third",
+          "operation": "returnShare",
+          "args": [
+            "100",
+            "3",
+            "1",
+            "1",
+            "33"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "33"
+        },
+        {
+          "id": "return-last-third",
+          "operation": "returnShare",
+          "args": [
+            "100",
+            "3",
+            "1",
+            "2",
+            "66"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "expect": "34"
+        },
+        {
+          "id": "over-return",
+          "operation": "returnShare",
+          "args": [
+            "100",
+            "3",
+            "1",
+            "3",
+            "100"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true
+        },
+        {
+          "id": "over-credit",
+          "operation": "returnShare",
+          "args": [
+            "100",
+            "3",
+            "1",
+            "1",
+            "101"
+          ],
+          "php_domain": true,
+          "legacy_domain": false,
+          "error": true
+        }
+      ],
+      "remaining_mysql_acceptance": [
+        "Persisted returns reference original immutable lines and lot allocations; caps checked under lock."
+      ],
+      "scenario": {
+        "whole": "3",
+        "total": "100",
+        "replacementCost": "60",
+        "acquisitionCost": "51",
+        "parts": [
+          "1",
+          "1",
+          "1"
+        ],
+        "credits": [
+          "33",
+          "33",
+          "34"
+        ],
+        "replacementAttributed": [
+          "20",
+          "20",
+          "20"
+        ],
+        "acquisitionAttributed": [
+          "17",
+          "17",
+          "17"
+        ]
+      }
+    },
+    {
+      "id": "D15",
+      "title": "Restock vs credit only",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Credit-only changes no quantity/cost movement.",
+        "Restock returns to original lot with original quantity cap; expired lot remains unsellable."
+      ],
+      "scenario": {
+        "openingQuantity": "5",
+        "soldQuantity": "3",
+        "soldUnitPrice": "100",
+        "returnQuantity": "1",
+        "credit": "100",
+        "creditOnlyStock": "2",
+        "afterRestockStock": "3",
+        "returnMovementCount": 1
+      }
+    },
+    {
+      "id": "D16",
+      "title": "Opening inventory",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Zero opening quantity creates no lot/movement; positive opening has no supplier and positive movement.",
+        "Duplicate batch names or invalid row roll back all new products."
+      ],
+      "scenario": {
+        "rows": [
+          {
+            "name": "افتتاحیه صفر ساختگی",
+            "kind": "gram",
+            "stock": "0",
+            "lastBuyPrice": "100",
+            "replacementPrice": "200"
+          },
+          {
+            "name": "افتتاحیه مثبت ساختگی",
+            "kind": "piece",
+            "stock": "3",
+            "lastBuyPrice": "100",
+            "replacementPrice": "200"
+          }
+        ],
+        "products": 2,
+        "lots": 1,
+        "quantity": "3",
+        "cost": "300"
+      }
+    },
+    {
+      "id": "D17",
+      "title": "Price history",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Price change records old/new replacement and sale prices; no-op/image-only edits produce no price event.",
+        "Existing invoice remains unchanged and purchase price seed creates no legacy history event."
+      ],
+      "scenario": {
+        "oldReplacement": "100",
+        "oldSale": "120",
+        "newReplacement": "150",
+        "newSale": "180",
+        "eventsAfterPriceChange": 1,
+        "eventsAfterNoop": 1,
+        "eventsAfterImageOnly": 1
+      }
+    },
+    {
+      "id": "D18",
+      "title": "Alert boundaries",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Expiry-warning setting accepts 0/30/3650, rejects -1/3651.",
+        "Positive lot with expiry date at/before today+threshold alerts; undated and empty lot do not.",
+        "Low stock includes equality. Pending cheques due today+7 or earlier alert; day8 and paid do not."
+      ],
+      "scenario": {
+        "validExpiryWarningDays": [
+          "0",
+          "30",
+          "3650"
+        ],
+        "invalidExpiryWarningDays": [
+          "-1",
+          "3651"
+        ],
+        "today": "2026-11-30",
+        "lowStock": {
+          "stock": "2",
+          "threshold": "2",
+          "alerts": true
+        },
+        "chequeDays": [
+          {
+            "days": -1,
+            "status": "pending",
+            "alerts": true
+          },
+          {
+            "days": 7,
+            "status": "pending",
+            "alerts": true
+          },
+          {
+            "days": 8,
+            "status": "pending",
+            "alerts": false
+          },
+          {
+            "days": 0,
+            "status": "paid",
+            "alerts": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "D19",
+      "title": "Ledger and reporting",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Fixed scenario: gross1000, historicalCost600, replacementCost700, creditOnly100 -> net900/historicalProfit300/replacementProfit200.",
+        "Then restockedCredit200 with costs120/140 -> net700/historicalProfit220/replacementProfit140.",
+        "Customer sales1000/payments800/credits300 -> balance -100; invoice outstanding0.",
+        "Void filtering requires one approved policy before publishing financial corrections."
+      ],
+      "scenario": {
+        "gross": "1000",
+        "historicalCost": "600",
+        "replacementCost": "700",
+        "payments": "800",
+        "returns": [
+          {
+            "total": "100",
+            "acquisitionCostReversed": "0",
+            "replacementCostReversed": "0"
+          },
+          {
+            "total": "200",
+            "acquisitionCostReversed": "120",
+            "replacementCostReversed": "140"
+          }
+        ],
+        "net": "700",
+        "historicalProfit": "220",
+        "replacementProfit": "140",
+        "balance": "-100",
+        "invoiceOutstanding": "0"
+      }
+    },
+    {
+      "id": "D20",
+      "title": "Legacy backup boundary",
+      "cases": [],
+      "remaining_mysql_acceptance": [
+        "Malformed stock/lot/movement mismatch and over-return backup rejected by legacy validator.",
+        "SaaS has no legacy backup import route and never opens or deletes warehouse-lite-v02-irr."
+      ],
+      "scenario": {
+        "legacyDatabase": "warehouse-lite-v02-irr",
+        "schemaVersion": 2,
+        "currency": "IRR",
+        "openingQuantity": "3",
+        "lotCorruption": "4",
+        "stockCorruption": "2",
+        "movementCorruption": "2"
+      }
+    }
+  ]
+}
