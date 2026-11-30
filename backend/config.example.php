@@ -6,6 +6,9 @@ declare(strict_types=1);
 // ANBAR_PUBLIC_ROOTS must be a JSON array of ALL account document roots.
 return [
     'environment' => 'test',
+    // Enable web identity only with a separately granted identity account.
+    'origin' => null,
+    'identity_database' => null,
     'database' => [
         'host' => '127.0.0.1',
         'port' => 3306,

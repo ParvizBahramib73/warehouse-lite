@@ -7,7 +7,7 @@ use RuntimeException;
 
 final class Problem extends RuntimeException
 {
-    public function __construct(public readonly string $errorCode, public readonly int $status, string $message)
+    public function __construct(public readonly string $errorCode, public readonly int $status, string $message, public readonly ?int $retryAfter = null)
     {
         parent::__construct($message);
     }

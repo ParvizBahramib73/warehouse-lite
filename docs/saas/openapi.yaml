@@ -10,6 +10,40 @@ servers:
   - url: https://anbar.parvizbahrami.ir
     description: Proposed pilot origin
 paths:
+  /api/v1/health:
+    get:
+      operationId: infra_health
+      summary: Check whether the application can respond
+      security: []
+      responses:
+        '200':
+          description: The HTTP application is running. No dependencies are checked.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: { const: ok }
+  /api/v1/ready:
+    get:
+      operationId: infra_readiness
+      summary: Check the application database and recorded release migrations
+      security: []
+      responses:
+        '200':
+          description: The runtime connection and recorded migration checks passed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: { const: ready }
+        '503':
+          $ref: '#/components/responses/Error503'
   /api/v1/auth/register:
     post:
       summary: Register

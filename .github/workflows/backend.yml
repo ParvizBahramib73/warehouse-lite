@@ -66,7 +66,7 @@ jobs:
           echo 'MySQL '.$pdo->query('SELECT VERSION()')->fetchColumn().PHP_EOL;
           // Prove explicit InnoDB creation even with the hosting default MyISAM.
           $pdo->exec("SET GLOBAL default_storage_engine='MyISAM'");
-          foreach (['anbar_test_integration','anbar_test_privileges','anbar_test_restore'] as $name) {
+          foreach (['anbar_test_integration','anbar_test_privileges','anbar_test_restore','anbar_test_web_identity'] as $name) {
               $pdo->exec('CREATE DATABASE '.$name.' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
           }
           PHP
@@ -86,6 +86,10 @@ jobs:
         env:
           ANBAR_DB_NAME: anbar_test_privileges
         run: php backend/tests/privileges.php
+      - name: Pre-tenant HTTP identity and readiness
+        env:
+          ANBAR_DB_NAME: anbar_test_web_identity
+        run: php backend/tests/web-identity.php
       - name: Restore a consistent synthetic dump into a separate empty database
         env:
           ANBAR_DB_NAME: anbar_test_integration

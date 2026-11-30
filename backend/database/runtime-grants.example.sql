@@ -3,6 +3,7 @@
 -- These grants cover the limited G2-A internal services, not all future workflows.
 
 -- Post-authentication business policy needs identity/status only, not email or credentials.
+GRANT SELECT (`version`, `checksum`, `state`) ON `__ANBAR_DATABASE__`.`schema_migrations` TO '__ANBAR_RUNTIME_USER__'@'localhost';
 GRANT SELECT (`id`, `email_verified_at`, `disabled_at`) ON `__ANBAR_DATABASE__`.`users` TO '__ANBAR_RUNTIME_USER__'@'localhost';
 GRANT SELECT ON `__ANBAR_DATABASE__`.`tenants` TO '__ANBAR_RUNTIME_USER__'@'localhost';
 GRANT UPDATE (`version`) ON `__ANBAR_DATABASE__`.`tenants` TO '__ANBAR_RUNTIME_USER__'@'localhost';

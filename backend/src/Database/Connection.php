@@ -9,7 +9,7 @@ use RuntimeException;
 
 final class Connection
 {
-    public static function open(Settings $settings): PDO
+    public static function open(Settings $settings, bool $identity = false): PDO
     {
         if (PHP_VERSION_ID < 80400 || PHP_VERSION_ID >= 80500 || PHP_INT_SIZE !== 8) {
             throw new RuntimeException('PHP 8.4 on a 64-bit runtime is required.');
@@ -19,7 +19,10 @@ final class Connection
                 throw new RuntimeException('Required database/domain extension is unavailable.');
             }
         }
-        $db = $settings->database;
+        $db = $identity ? $settings->identityDatabase : $settings->database;
+        if ($db === null) {
+            throw new RuntimeException('Identity database configuration is unavailable.');
+        }
         $socket = $db['socket'] ?? null;
         if (!$socket && (!in_array($db['host'] ?? '127.0.0.1', ['localhost','127.0.0.1','::1'], true)
             || (int) ($db['port'] ?? 3306) < 1 || (int) ($db['port'] ?? 3306) > 65535)) {

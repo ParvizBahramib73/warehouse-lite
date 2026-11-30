@@ -7,11 +7,25 @@ use RuntimeException;
 
 final readonly class Settings
 {
-    public function __construct(public string $environment, public array $database)
+    public function __construct(public string $environment, public array $database, public ?array $identityDatabase = null, public ?string $origin = null)
     {
         if (!in_array($environment, ['development', 'test', 'staging'], true)) {
             throw new RuntimeException('This foundation is not enabled for production.');
         }
+        self::validateDatabase($database);
+        if ($identityDatabase !== null) {
+            self::validateDatabase($identityDatabase);
+            if ($identityDatabase['name'] !== $database['name'] || $identityDatabase['user'] === $database['user']) {
+                throw new RuntimeException('Identity requires a separate database identity on the application schema.');
+            }
+        }
+        if ($origin !== null && !preg_match('~^https://[a-z0-9.-]+(?::[0-9]{1,5})?$~D', $origin)) {
+            throw new RuntimeException('A canonical HTTPS origin is required.');
+        }
+    }
+
+    private static function validateDatabase(array $database): void
+    {
         foreach (['name', 'user', 'password'] as $key) {
             if (!array_key_exists($key, $database) || !is_string($database[$key])) {
                 throw new RuntimeException('Incomplete database configuration.');
@@ -51,7 +65,7 @@ final readonly class Settings
             if (!is_array($values)) {
                 throw new RuntimeException('Invalid configuration file.');
             }
-            return new self($values['environment'] ?? '', $values['database'] ?? []);
+            return new self($values['environment'] ?? '', $values['database'] ?? [], $values['identity_database'] ?? null, $values['origin'] ?? null);
         }
 
         // Environment injection is for isolated CI/local execution, never web input.

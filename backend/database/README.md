@@ -4,6 +4,8 @@ These are additive migrations for a **dedicated, initially empty MySQL 8.0 datab
 
 The shipped schema is a foundation, not a claim that every table's application workflow is enabled. Authentication, support grants, billing, adjustments, returns, exports, notifications and synchronization require their own authorization/transaction tests before an external API may expose them. G2-A internal transaction services implement only the scope stated in the backend README.
 
+Migration `005_web_identity` adds two InnoDB tables for identity-session activity and request rate limits. It preserves the first four migration checksums. The identity account uses `identity-grants.example.sql` and the business account retains its separate limited authority. Readiness reads only migration version, checksum and state using the business account.
+
 ## Physical choices
 
 - UUIDs use `CHAR(36) CHARACTER SET ascii COLLATE ascii_bin` instead of G1's suggested `BINARY(16)`. This preserves opaque identifiers and byte-exact equality, makes CLI evidence inspectable without implicit binary conversion, and leaves the wire format unchanged. It costs more index space; capacity still requires staging measurement.

@@ -5,7 +5,7 @@ This directory is an **isolated implementation and synthetic test environment** 
 ## What is implemented
 
 - PHP 8.4, native PDO prepared statements, nonpersistent connections, UTC SQL sessions and exact IRR/base-quantity arithmetic with `bcmath`.
-- Four additive schema migrations: 58 application tables and two migration metadata tables, all explicitly InnoDB even when the server defaults to MyISAM.
+- Five additive schema migrations: 60 application tables and two migration metadata tables, all explicitly InnoDB even when the server defaults to MyISAM.
 - Composite tenant/customer/product/lot constraints, migration locking, checksums, schema fingerprints and explicit recovery boundaries.
 - Internal tenant context and current membership/permission/entitlement/cloud-state checks. A context accepts an already authenticated user; **it does not authenticate a request**. There is no body/header tenant fallback.
 - Internal purchase batch and sale posting proof: exact totals, frozen document units/customer data, lots, FEFO, initial receipt or batch cheque, inventory/customer journals, projections, idempotency, audit and change counter in the same transaction.
@@ -14,7 +14,7 @@ This directory is an **isolated implementation and synthetic test environment** 
 - CLI runtime probe with no `phpinfo`, environment dump, secret output, network call or DB connection. Its private marker test requires explicit opt-in and all public roots.
 - Disabled-by-default temporary Web SAPI probe template: webserver authentication, HTTPS, a short-lived independent token, private configuration/reporting and explicit cleanup. Local tests use synthetic server state; actual cPanel authentication/TLS remain unverified.
 
-The public entrypoint contains only a non-sensitive liveness response at `GET /api/v1/health`; every other route returns 404. It never loads database configuration. It must not be deployed as an operational SaaS API.
+The HTTP entrypoint serves liveness, database readiness, and login, profile and logout for verified pre-tenant identities. Identity uses a separate database account and requires a configured HTTPS origin. A pre-tenant session carries no active tenant and authorizes no business command. Unsupported operations return 404. See the [staging review status](../docs/saas/STAGING_RELEASE_STATUS.md) for API coverage and deployment gates.
 
 ## Runtime and private configuration
 
