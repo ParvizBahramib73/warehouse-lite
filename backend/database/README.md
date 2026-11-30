@@ -42,6 +42,8 @@ The template describes the limited G2-A internal purchase/sale service. The migr
 
 Database privileges do not replace object-level tenant authorization or the current entitlement/cloud policy. No MySQL account can express the entire per-tenant session policy, so every repository operation still needs a verified tenant context.
 
+The business runtime can read only `users.id`, `users.email_verified_at` and `users.disabled_at`, which are the fields used by `TenantPolicy` and its identity join. It cannot read email addresses or password hashes; an eventual authentication component needs a separately reviewed credential policy. Applying a narrower `GRANT` does not revoke an older broader grant: inspect the existing account's effective grants before staging use. The permission test starts with a fresh synthetic account and explicitly checks both sensitive columns are denied.
+
 `backend/tests/privileges.php` tests the template on a separate empty `anbar_test_privileges` database with an ephemeral restricted account. It checks that purchase/cheque and sale/receipt transactions work and that posted-record rewrites, deletion, DDL, policy rewrites and platform-secret reads fail with permission errors. Its root test connection creates and removes only that synthetic account; it is not a hosting provisioning script. Execution evidence belongs in the G2 test report, not this template.
 
 ## Independent recovery

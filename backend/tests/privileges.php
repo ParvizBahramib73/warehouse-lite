@@ -93,6 +93,8 @@ try {
     $denied('UPDATE tenant_entitlement SET status=status', 'business runtime entitlement rewrite denied');
     $denied('UPDATE memberships SET status=status', 'business runtime membership rewrite denied');
     $denied('UPDATE schema_migrations SET state=state', 'migration bookkeeping write denied');
+    $denied('SELECT password_hash FROM users', 'business runtime cannot read password hashes');
+    $denied('SELECT email FROM users', 'business runtime cannot read identity email addresses');
     $denied('SELECT * FROM owner_mfa', 'business runtime cannot read platform MFA');
     $denied('SELECT * FROM platform_sessions', 'business runtime cannot read platform sessions');
     $denied('ALTER TABLE invoices ADD COLUMN synthetic_permission_probe INT NULL', 'DDL alter denied');
