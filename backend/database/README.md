@@ -6,6 +6,8 @@ The shipped schema is a foundation, not a claim that every table's application w
 
 Migration `005_web_identity` adds two InnoDB tables for identity-session activity and request rate limits. It preserves the first four migration checksums. The identity account uses `identity-grants.example.sql` and the business account retains its separate limited authority. Readiness reads only migration version, checksum and state using the business account.
 
+Migration `006_account_lifecycle` adds five tables for verified identity profiles, one-time challenge digests, encrypted identity email outbox, security events and idempotent tenant creation. User password changes, challenge consumption, session revocation and email outbox writes share a transaction. The business runtime still has no access to password hashes. The identity account cannot read posted business invoices or platform MFA secrets.
+
 ## Physical choices
 
 - UUIDs use `CHAR(36) CHARACTER SET ascii COLLATE ascii_bin` instead of G1's suggested `BINARY(16)`. This preserves opaque identifiers and byte-exact equality, makes CLI evidence inspectable without implicit binary conversion, and leaves the wire format unchanged. It costs more index space; capacity still requires staging measurement.

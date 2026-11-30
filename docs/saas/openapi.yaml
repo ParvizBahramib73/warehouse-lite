@@ -90,7 +90,7 @@ paths:
           $ref: '#/components/responses/Error503'
   /api/v1/auth/verify:
     post:
-      summary: Verify
+      summary: Verify email with the one-time code and its registration password
       operationId: auth_verify
       tags:
         - auth
@@ -105,7 +105,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TokenProof'
+              $ref: '#/components/schemas/EmailVerificationProof'
       responses:
         '202':
           description: Success
@@ -132,6 +132,34 @@ paths:
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
+  /api/v1/auth/verification-resend:
+    post:
+      operationId: auth_resend
+      summary: Request another verification code for a pending account
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Identity'
+      responses:
+        '202':
+          description: Generic acceptance. No delivery or account existence is disclosed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '429':
+          $ref: '#/components/responses/Error429'
+        default:
+          description: A safe request or service error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/v1/auth/recover:
     post:
       summary: Recovery
@@ -450,6 +478,154 @@ paths:
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
+  /api/v1/auth/sessions:
+    get:
+      operationId: auth_session_list
+      summary: List the caller's active customer sessions
+      security:
+        - userSession: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Caller-owned sessions only.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items:
+                      $ref: '#/components/schemas/CustomerSession'
+                  next_cursor:
+                    type: [string, 'null']
+        default:
+          description: A safe request or service error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/auth/sessions/{session_id}/revoke:
+    post:
+      operationId: auth_session_revoke
+      summary: Revoke a session belonging to the caller
+      security:
+        - userSession: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Own session revoked. Cookie expires if this was the current session.
+        default:
+          description: A safe request or service error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/tenants:
+    post:
+      operationId: tenant_create
+      summary: Create a tenant with the verified caller as owner
+      security:
+        - userSession: []
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, operation_id]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                operation_id: {type: string, format: uuid}
+      responses:
+        '201':
+          description: Owner membership and tenant created atomically, or the same operation replayed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantMembership'
+        '409':
+          $ref: '#/components/responses/Error409'
+        default:
+          description: A safe request or service error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/tenants/members:
+    get:
+      operationId: tenant_members_list
+      summary: List memberships in the active tenant as its owner
+      security:
+        - userSession: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The active tenant's memberships and roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [user_id, roles, status]
+                      properties:
+                        user_id: {type: string, format: uuid}
+                        roles: {type: array, items: {type: string}}
+                        status: {type: string, enum: [active, revoked]}
+                  next_cursor: {type: [string, 'null']}
+        default:
+          description: A safe request or service error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/tenants/members/{user_id}/revoke:
+    post:
+      operationId: tenant_members_revoke
+      summary: Revoke a non-owner membership in the active tenant
+      security:
+        - userSession: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Membership and its tenant sessions revoked.
+        default:
+          description: A safe request or service error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/v1/subscriptions/current:
     get:
       summary: Read subscription and write eligibility
@@ -4856,6 +5032,31 @@ components:
           type: string
           maxLength: 36
           format: uuid
+        device_id:
+          type: string
+          format: uuid
+          maxLength: 36
+          description: Optional existing non-revoked device owned by the caller in the selected tenant.
+    EmailVerificationProof:
+      type: object
+      additionalProperties: false
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        password: {type: string, minLength: 12, maxLength: 128}
+    CustomerSession:
+      type: object
+      additionalProperties: false
+      required: [id, current, tenant_id, created_at, expires_at, last_seen_at]
+      properties:
+        id: {type: string, format: uuid}
+        current: {type: boolean}
+        tenant_id: {type: [string, 'null'], format: uuid}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        last_seen_at: {type: string, format: date-time}
     TenantMembership:
       type: object
       additionalProperties: false

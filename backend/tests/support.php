@@ -164,7 +164,7 @@ function snapshot(PDO $pdo): array
 }
 
 /** Starts independent PHP processes/PDOS, releases both only when they are connected. */
-function concurrent(array $jobs): array
+function concurrent(array $jobs, string $worker = 'concurrency_worker.php'): array
 {
     if (count($jobs) !== 2) { throw new RuntimeException('Exactly two concurrency participants are required.'); }
     $directory = sys_get_temp_dir().'/anbar-concurrency-'.bin2hex(random_bytes(8));
@@ -177,7 +177,7 @@ function concurrent(array $jobs): array
             file_put_contents($input, json_encode($job, JSON_THROW_ON_ERROR));
             chmod($input, 0600);
             $pipes = [];
-            $process = proc_open([$php,__DIR__.'/concurrency_worker.php',$input,$directory.'/start',$directory.'/ready'.$index], [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes);
+            $process = proc_open([$php,__DIR__.'/'.$worker,$input,$directory.'/start',$directory.'/ready'.$index], [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes);
             if (!is_resource($process)) { throw new RuntimeException('Could not start PHP test worker.'); }
             fclose($pipes[0]);
             stream_set_blocking($pipes[1], false);

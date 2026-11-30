@@ -10,11 +10,12 @@
 |---|---|---|
 | `infra_health` | `GET /api/v1/health` | اجرا بدون DB |
 | `infra_readiness` | `GET /api/v1/ready` | دیتابیس خالی، migration فعلی و checksum ناسازگار |
-| `auth_login` | `POST /api/v1/auth/login` | کاربر تأییدشده، خطای یکسان، cookie امن، Origin، محدودیت نرخ و چرخش توکن |
-| `auth_me` | `GET /api/v1/auth/me` | دادهٔ هویت و عضویت همان کاربر، انقضای idle، مشاهدهٔ دو هویت مصنوعی |
-| `auth_logout` | `POST /api/v1/auth/logout` | CSRF، لغو نشست و انقضای cookie |
+| چرخهٔ هویت | `register`, `verify`, `verification-resend`, `recover`, `reset` زیر `/api/v1/auth/` | پاسخ عمومی، محدودیت نرخ، کد یک‌بارمصرف و انقضا، رقابت واقعی دو اتصال، Fake Mailer |
+| نشست | `login`, `me`, `logout`, `tenant-selection`, `sessions`, `sessions/{session_id}/revoke` زیر `/api/v1/auth/` | Origin، CSRF، Argon2id، انقضا، cookie امن، چرخش، نشست مختص عضویت و لغو نشست |
+| مستأجر و مالک | `POST /api/v1/tenants`, `GET /api/v1/tenants/members`, `POST /api/v1/tenants/members/{user_id}/revoke` | ایجاد idempotent دو مستأجر، نقش مالک، فهرست محدود و لغو عضو غیرمالک همراه لغو نشست همان مستأجر |
+| دستگاه و اشتراک | `GET/POST /api/v1/devices`, `POST /api/v1/devices/{device_id}/revoke`, `GET /api/v1/subscriptions/current` | جداسازی، ثبت و لغو دستگاه و نشست وابسته، خواندن entitlement همان مستأجر |
 
-پوشش فعلی ۵ از ۸۹ عملیات است. ۸۴ عملیات در گزارش ماشینی پیاده‌سازی‌نشده‌اند. نشست فعلی اختیار انتخاب tenant یا مجوز عملیات تجاری ندارد. تبادل نشست Admin و کاربر، ثبت‌نام، فراموشی رمز، ارسال واقعی ایمیل، تیم‌ها، دستگاه‌ها، همگام‌سازی، API تجاری، اشتراک، Super Admin و پشتیبانی مجاز در ادامهٔ کار نیازمند پیاده‌سازی و آزمون هستند.
+پوشش فعلی ۲۰ از ۹۵ عملیات است. ۷۵ عملیات در گزارش ماشینی باقی مانده‌اند. پنل و جریان PWA برای حساب، دعوت و پذیرش عضو، همگام‌سازی، API تجاری، اعمال trial و تمدید، Super Admin و پشتیبانی مجاز در مراحل بعدی قرار دارند. Fake Mailer فقط آزمون transport را پوشش می‌دهد. ارسال و تحویل با SMTP واقعی روی staging جداگانه بررسی می‌شود.
 
 ## شواهد هاست در ۳۰ نوامبر ۲۰۲۶
 

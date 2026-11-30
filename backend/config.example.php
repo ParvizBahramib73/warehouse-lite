@@ -9,6 +9,10 @@ return [
     // Enable web identity only with a separately granted identity account.
     'origin' => null,
     'identity_database' => null,
+    // Generate a 32-byte random key in the private environment and encode as hex.
+    'mail_key_hex' => null,
+    // Private SMTP keys: host, port (int), tls (starttls or implicit), username, password, from.
+    'smtp' => null,
     'database' => [
         'host' => '127.0.0.1',
         'port' => 3306,

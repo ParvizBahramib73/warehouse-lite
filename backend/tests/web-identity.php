@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__.'/support.php';
+require __DIR__.'/FakeMailer.php';
 
 use Anbar\Config\Settings;
 use Anbar\Database\MigrationRunner;
@@ -25,7 +26,9 @@ $secret = bin2hex(random_bytes(24));
 // temporary fixture account needs the same host scope as privileges.php.
 $account = $pdo->quote($user)."@'%'";
 $runtime = $settings->database;
-$app = new Application(fn () => new Settings('test', $runtime, [...$runtime, 'user' => $user, 'password' => $secret], $origin));
+$mailKey = bin2hex(random_bytes(32));
+$privateSettings = new Settings('test', $runtime, [...$runtime, 'user' => $user, 'password' => $secret], $origin, $mailKey);
+$app = new Application(fn () => $privateSettings);
 $request = static fn (string $method, string $path, array $server = [], array $cookies = [], string $body = '') => $app->handle($method, '/api/v1/'.$path, $server, $cookies, $body);
 
 $suite->same($request('GET', 'health')['body'], ['status' => 'ok'], 'liveness without database state');
@@ -101,6 +104,7 @@ try {
     $suite->same($limited['status'], 429, 'rate limit enforced');
     $suite->same($limited['headers']['Retry-After'], '900', 'retry interval returned');
     $suite->same($request('GET', 'products', $tls, $newCookie)['status'], 404, 'unimplemented operations stay unavailable');
+    require __DIR__.'/identity-cases.php';
 } finally {
     $pdo->exec('DROP USER '.$account);
 }

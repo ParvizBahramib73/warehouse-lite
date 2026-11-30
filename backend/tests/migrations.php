@@ -37,7 +37,7 @@ $rejects = static function (callable $operation, string $message) use ($assert):
 };
 
 $status = $runner->status();
-$assert(count($status) === 5 && array_unique(array_column($status, 'state')) === ['pending'], 'read-only status reports pending');
+$assert(count($status) === 6 && array_unique(array_column($status, 'state')) === ['pending'], 'read-only status reports pending');
 $assert((int) $pdo->query('SELECT COUNT(*) FROM information_schema.tables WHERE TABLE_SCHEMA=DATABASE()')->fetchColumn() === 0, 'status did not mutate empty database');
 
 $lock = 'anbar-migrate-' . substr(hash('sha256', $settings->database['name']), 0, 48);
@@ -71,7 +71,7 @@ $assert($runner->status()[0]['state'] === 'in_progress', 'interrupted migration 
 $runner->migrate();
 $assert(array_unique(array_column($runner->status(), 'state')) === ['applied'], 'resume completes all migrations');
 $tables = $pdo->query('SELECT TABLE_NAME,ENGINE FROM information_schema.tables WHERE TABLE_SCHEMA=DATABASE()')->fetchAll(PDO::FETCH_ASSOC);
-$assert(count($tables) === 62, 'all 60 schema tables and two metadata tables created');
+$assert(count($tables) === 67, 'all 65 schema tables and two metadata tables created');
 $assert(array_unique(array_column($tables, 'ENGINE')) === ['InnoDB'], 'all tables explicitly InnoDB despite server default');
 $before = $pdo->query('SELECT * FROM schema_migration_steps ORDER BY version,table_name')->fetchAll(PDO::FETCH_ASSOC);
 $runner->migrate();

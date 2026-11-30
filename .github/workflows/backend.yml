@@ -86,7 +86,7 @@ jobs:
         env:
           ANBAR_DB_NAME: anbar_test_privileges
         run: php backend/tests/privileges.php
-      - name: Pre-tenant HTTP identity and readiness
+      - name: Account lifecycle, tenant identity, devices and readiness
         env:
           ANBAR_DB_NAME: anbar_test_web_identity
         run: php backend/tests/web-identity.php

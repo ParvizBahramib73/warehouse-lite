@@ -7,7 +7,14 @@ use RuntimeException;
 
 final readonly class Settings
 {
-    public function __construct(public string $environment, public array $database, public ?array $identityDatabase = null, public ?string $origin = null)
+    public function __construct(
+        public string $environment,
+        public array $database,
+        public ?array $identityDatabase = null,
+        public ?string $origin = null,
+        #[\SensitiveParameter] public ?string $mailKey = null,
+        #[\SensitiveParameter] public ?array $smtp = null,
+    )
     {
         if (!in_array($environment, ['development', 'test', 'staging'], true)) {
             throw new RuntimeException('This foundation is not enabled for production.');
@@ -21,6 +28,9 @@ final readonly class Settings
         }
         if ($origin !== null && !preg_match('~^https://[a-z0-9.-]+(?::[0-9]{1,5})?$~D', $origin)) {
             throw new RuntimeException('A canonical HTTPS origin is required.');
+        }
+        if ($mailKey !== null && !preg_match('/^[a-f0-9]{64}$/D', $mailKey)) {
+            throw new RuntimeException('A private 32-byte mail encryption key is required.');
         }
     }
 
@@ -65,7 +75,8 @@ final readonly class Settings
             if (!is_array($values)) {
                 throw new RuntimeException('Invalid configuration file.');
             }
-            return new self($values['environment'] ?? '', $values['database'] ?? [], $values['identity_database'] ?? null, $values['origin'] ?? null);
+            return new self($values['environment'] ?? '', $values['database'] ?? [], $values['identity_database'] ?? null,
+                $values['origin'] ?? null, $values['mail_key_hex'] ?? null, $values['smtp'] ?? null);
         }
 
         // Environment injection is for isolated CI/local execution, never web input.
