@@ -1,22 +1,20 @@
-# قرارداد پیشنهادی API
+# راهنمای قرارداد API
 
-مسیر پایه `/api/v1`. HTTPS، JSON UTF-8، UTC ISO 8601، پول IRR و quantity decimal به شکل string. هیچ tenant ارسالی بدون membership پذیرفته نشود. یک tenant فعال از نشست و عضویت معتبر مشتق می‌شود. برای تعویض tenant نشست/نسخهٔ session عوض شود. خطا envelope ثابت `{error:{code,message,request_id,details}}` دارد. جزئیات فقط مجاز و بدون PII/secret است. احراز cookie میزبان‌محور + CSRF و Origin برای نوشتن. پاسخ شخصی `Cache-Control: no-store` و API خارج Service Worker باشد.
+[OpenAPI 3.1](openapi.yaml) مرجع مسیر، عملیات، schema، header، مجوز و پاسخ است. [قواعد دامنه D01–D20](DOMAIN_RULES.md) مرجع محاسبه و معیار پذیرش‌اند. این قرارداد طراحی است و در میزبان هنوز endpointهای آن در دسترس نیستند.
 
-| مسیر | قرارداد و مجوز |
-|---|---|
-| `POST /auth/register`، `POST /auth/verify`، `POST /auth/login`، `POST /auth/recover`، `POST /auth/logout` | هویت verified، محدودسازی و پاسخ‌های غیرشمارش‌پذیر. امنیت session و CSRF طبق سند مربوط. `GET /me` عضویت، tenant فعال و entitlement فعلی را برمی‌گرداند. |
-| `POST /auth/tenant-selection`، `GET /devices`، `POST /devices/{id}/revoke` | تعویض context با عضویت معتبر. revoke توکن/نشست دستگاه و توقف replay بعدی. |
-| `GET/POST /products`، `/customers`، `/suppliers` و `GET/PATCH /{collection}/{id}` | cursor paging، فیلد صریح و role. PATCH با `If-Match` یا version قرارداد و archive صریح. خواندن cross-tenant با 404 عمومی. |
-| `POST /purchases`، `POST /sales/drafts`، `POST /sales/{id}/finalize` | command idempotent. نتیجهٔ فروش نهایی با شماره فاکتور و version فقط بعد از commit. اعتبارسنجی موجودی، قیمت و lot سمت‌سرور. |
-| `POST /payments`، `POST /cheques`، `POST /cheques/{id}/transitions`، `POST /returns`، `POST /financial-adjustments` | event/command با مرجع سند و دلیل. عدم PATCH سند قطعی. سقف پرداخت/مرجوعی، تراز مالی و permission دوباره بررسی شود. |
-| `GET /inventory`، `GET /invoices/{id}`، `GET /invoices/{id}/payments` | pagination و read policy. سند از مدل مرکزی و نام/قیمت snapshotted ارائه شود. |
-| `GET /subscriptions/current` | entitlement فعلی، زمان سرور، قابلیت‌های مجاز، تاریخ پایان؛ read/export هنگام انقضا مطابق سیاست. |
-| `GET/POST /consents` | ledger رضایت، purpose مستقل، نسخهٔ notice و scope. revoke explicit با proof از نشست و CSRF. |
-| `POST /sync/bootstrap`، `GET /sync/changes?cursor=…`، `POST /sync/operations`، `GET /sync/operations/{operation_id}` | context مصرف‌کننده scoped و consent sync. cursor امضاشده و مقید به tenant/user/schema. push ترتیب فرمان‌ها و نتیجهٔ مستقل هر عملیات. |
-| `POST /admin/auth/login`، `POST /admin/auth/mfa`، `POST /admin/sessions/{id}/revoke` | نشست و realm جدا، MFA و محدودیت ورود. |
-| `GET/POST /admin/tenants`، `POST /admin/tenants/{id}/subscription-events`، `POST /admin/tenants/{id}/access-grants` | نقش جدا برای حساب، اشتراک و دسترسی موردی. access grant کوتاه، reason/case، scope و consent. |
-| `GET /admin/tenants/{id}/data/{collection}`، `POST /admin/tenants/{id}/support-edits`، `GET /admin/audit` | مشاهده/ویرایش با مجوز مستقل، MFA تازه و intent ثبت‌شده. مالی فقط از فرمان اصلاح رسمی یا approval عبور می‌کند. |
+## Context و امنیت
 
-برای هر فرمان مالی یا sync، `Idempotency-Key` برابر operation UUID باشد. منبع تراکنشی digest canonical درخواست و نتیجه را با key یکتا ذخیره کند. replay با payload مساوی همان نتیجه را پس از احراز و اجازهٔ دیدن نتیجه برمی‌گرداند. تغییر payload روی همان key برابر 409 است. انقضا در اعمال مجدد مجوز نوشتن در نظر گرفته شود. برای batch sync سقف پیشنهادی ۵۰ عملیات و ۲۵۶ KiB و برای read صفحهٔ ۱۰۰ رکورد است. ظرفیت واقعی staging این سقف‌ها را تعیین می‌کند. وابستگی‌های failed در batch blocked هستند. هر عملیات commit مستقل دارد.
+- API مشتری `/api/v1` و Admin `/admin/api/v1`. endpoint هویت مشتری `GET /api/v1/auth/me` است و هویت Admin از `GET /admin/api/v1/auth/me` می‌آید. `/me` بدون پیشوند وجود ندارد.
+- Tenant فعال و member از نشست مشتری استخراج می‌شوند. انتخاب tenant با عضویت معتبر و چرخش cookie است. Admin به tenant صریح از مسیر و role/case/grant محدود می‌شود. درخواست فایل، فهرست، export و cursor نیز scope دارند.
+- همهٔ writeهای مرورگر Origin دقیق با HTTPS دارند. write احراز‌شده همچنین CSRF همان realm. Admin login ابتدا challenge کوتاه و one-time می‌دهد. مرحلهٔ MFA به‌تنهایی پس از challenge معتبر cookie Admin صادر می‌کند. user step-up و Admin MFA step-up endpoint جدا دارند. پاسخ شخصی و auth/admin/API خارج Cache Storage و `no-store` هستند.
+- سقف‌های اولیه در OpenAPI درج شده‌اند. سقف batch sync، ۵۰ فرمان و ۲۵۶ KiB است. `Retry-After` برای 429/503، سقف صفحه ۱۰۰. سقف‌ها در staging تأیید و روی ingress و backend اعمال شوند.
 
-وضعیت‌های قراردادی: 400 بدفرمت، 401 نشست نامعتبر، 403 permission/consent یا entitlement ردشده، 404 شناسهٔ ناموجود یا خارج scope، 409 تعارض/stock/idempotency mismatch، 410 cursor گذشته از retention، 413 سقف payload، 422 خطای دامنه، 429 نرخ درخواست با Retry-After و 503 عدم دسترسی موقت. برای پرهیز از بازنویسی، تعارض همراه با version و مختصر اطلاعات قابل دیدن کاربر برگردد. گیت انتشار شامل قراردادیابی، آزمون multi-tenant، replay و رفتار کاربر read-only است.
+## تراکنش و کنترل همزمانی
+
+مقدار canonical موجودی و پول IRR رشتهٔ صحیح‌اند. رشتهٔ مقدار ورودی مجازِ کیلو حداکثر سه رقم اعشار دارد. مبلغ، هزینه، قیمت پیشنهادی، بهای lot و مانده از سرور می‌آیند. قطعی‌کردن فروش stock و دفتر عملیاتی را یکجا ثبت می‌کند. خرید دسته‌ای برای check یک چک کل دسته می‌سازد. receipt می‌تواند unallocated باشد یا کامل به یک فاکتور همان مشتری تخصیص یابد. اعتباری که از مرجوعی ایجاد می‌شود خودبه‌خود به پول نقد یا پرداخت فاکتور دیگر تبدیل نمی‌شود. در خلاصهٔ credit، `available_credit_irr = max(0, -balance_irr)` است. `unallocated_receipts_irr` جمع دریافت‌های بی‌تخصیص و `linked_overpayment_irr` جمع مثبتِ مازاد دریافت تخصیص‌یافته و credit نسبت به مبلغ هر فاکتور است. دو رقم آخر اجزای توضیحی‌اند و الزاماً با اعتبار نهایی برابر نیستند.
+
+فرمان مالی مستقیم `Idempotency-Key` دارد و sync همین ID را در هر item می‌فرستد. digest همان payload و نتیجه در commit ذخیره شود. replay همان payload پس از کنترل actor/scope، نتیجهٔ اول را می‌دهد. payload متفاوت با همان key برابر 409 است. mutation دارای `If-Match` به قوی‌ترین ETag منبع نیاز دارد؛ header غایب 428 و version قدیمی 409. برای مرجوعی نسخهٔ **aggregate فاکتور** لازم است. receipt متصل یا return موفق نسخهٔ aggregate را افزایش می‌دهد. receipt بدون فاکتور نسخهٔ آن را تغییر نمی‌دهد.
+
+فرمان sync از همان use case و policy مستقیم استفاده می‌کند و برای return شناسهٔ invoice را از payload می‌گیرد. هر item تراکنش مستقل و نتیجهٔ applied/conflict/rejected/blocked دارد. cursor opaque به scope actor/tenant و schema متصل، ترتیب بر اساس commit sequence و expiry با 410 است. bootstrap در صفحهٔ آخر `resume_changes_cursor` می‌دهد. `next_page_cursor` فقط در صفحه‌های غیرنهایی مقدار دارد. هیچ snapshot backup کاربر جایگزین CRUD یا عملیات عادی sync نمی‌شود.
+
+فرمان approval برای اصلاح مالی محصول خارج از حالت فعال v1 است تا مالک سیاست void/reversal/adjustment را تصویب کند. مسیر support edit فقط allowlist کاتالوگ و طرف حساب را تغییر می‌دهد. خواندن حساس به approval فعال، رضایت view و step-up نیاز دارد و قبل از پاسخ audit و اعلان را ثبت می‌کند. edit به رضایت و grant edit جدا نیاز دارد. owner مجاز tenant می‌تواند export نسخه‌دار را با step-up درخواست کند و دانلود کوتاه‌عمر یک‌بارمصرف در نشست همان owner انجام می‌شود.

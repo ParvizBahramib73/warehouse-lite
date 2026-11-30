@@ -4,7 +4,9 @@
 
 ثبت‌نام با ایمیل یا کانال مصوب و قابل دسترسی در ایران، تأیید با توکن کوتاه‌عمر و یک‌بارمصرف، پاسخ غیرشمارش‌پذیر و rate limit بر مبنای identity، IP مورد اعتماد و دستگاه. recovery فقط برای نشانی verified، با reset یک‌بارمصرف، revoke همهٔ نشست‌های قبلی و اعلان به مالک. رمز عبور با `password_hash` و Argon2id پس از benchmark محیط واقعی. اگر Argon2id در دسترس نبود، policy و هزینهٔ جایگزین باید در بازبینی امنیتی تعیین شود. rehash هنگام ورود در صورت تغییر policy.
 
-توکن session opaque با entropy کافی. فقط digest در DB. در TLS، cookie نام مستقل برای PWA و Admin و `Secure`، `HttpOnly`، `SameSite` و host-only. نشست پس از ورود، MFA، تعویض tenant یا ارتقای نقش بچرخد. TTL مطلق، idle timeout، چرخش و revoke در سرور. هر write با CSRF token و Origin معتبر، و درخواست بدون context یا عضویت رد شود. بعد از خروج، cache tenant به‌صورت منطقی قفل شود و token در localStorage نگهداری نشود. تنظیمات cookie پیش‌فرض میزبان جایگزین این قرارداد نیست.
+توکن session opaque با entropy کافی و فقط digest در DB. در پایلوت، cookie کاربر `__Secure-anbar_session` با `Path=/api/v1` و cookie مدیر `__Secure-anbar_admin` با `Path=/admin`. هر دو host-only بدون Domain، `Secure`، `HttpOnly` و `SameSite=Strict` هستند. Admin API زیر `/admin/api/v1` است. draft MFA با challenge opaque ده‌دقیقه‌ای و مصرف یک‌باره انجام می‌شود. password به‌تنهایی session Admin نمی‌سازد. step-up تازهٔ حداکثر پنج‌دقیقه برای هر scope ممتاز لازم است. realm و lookup نشست جدا هستند. پیشنهاد اولیه عمر مطلق کاربر ۱۲ ساعت و idle ۳۰ دقیقه، مدیر ۴ ساعت و idle ۱۵ دقیقه. session پس از ورود، MFA، تعویض tenant یا ارتقای نقش rotation می‌شود.
+
+همهٔ مسیرهای تغییر‌دهنده فقط `Origin: https://anbar.parvizbahrami.ir` را بپذیرند. write احراز‌شده همچنین CSRF مجزای همان realm با `X-CSRF-Token` لازم دارد. برای pre-session login/recovery/MFA challenge، Origin دقیق و JSON و credential/challenge یک‌بارمصرف مانع ورود cross-site شود. درخواست فاقد Origin در این مسیرهای مرورگر رد می‌شود. cookie path محدودکنندهٔ ارسال cookie است و در برابر XSS هم‌مبدأ مرز isolation نیست. هیچ session token در IndexedDB، localStorage یا export ثبت نشود.
 
 ## مجوز داده
 
@@ -14,6 +16,8 @@ tenant فعال از session استخراج و روی هر درخواست، stat
 
 ## امنیت اجرای وب
 
-CORS در API هم‌مبدأ خاموش باشد. اگر Admin origin مستقل شد، ارتباط همان origin Admin با PHP اختصاصی یا reverse proxy با route مستقل باشد. هیچ wildcard به همراه credential. DTO allowlist، محدودیت اندازه، version و نوع، خروجی context-aware و CSP. routeهای auth/admin/API و پاسخ خصوصی خارج Cache Storage. فیلد فایل عمومی از مسیر اجرا جدا، MIME و اندازه در سرور بررسی و هر read مجوزدار باشد. production خطای جزئی به کلاینت نشان ندهد. لاگ بدون header رمز، token، گیرندهٔ کامل، فایل یا body. واسط MySQL با کاربر محدود TCP معتبر یا socket خصوصی و مجوز تفکیک‌شده برای migration و backup.
+CORS در پایلوت هم‌مبدأ خاموش است. worker باید قبل از فعال شدن Admin، `/admin/`، `/api/` و هر درخواست/پاسخ خصوصی را از intercept خارج کند. Admin هیچ asset غیرخودی اجرا نکند؛ CSP جدا با nonce یا سیاست بدون inline، `frame-ancestors 'none'` و `Cache-Control: no-store`. staging باید scope worker قدیمی نصب‌شده و مجوزهای route را برای دو realm بررسی کند. اگر کنترل‌های هم‌مبدأ کافی نبودند، ایجاد origin جدا نیاز به تأیید مالک دارد. DTO allowlist، محدودیت اندازه، version و نوع، escaping، منع اجرای upload، اعتبارسنجی MIME و مجوز read فایل الزامی‌اند. لاگ بدون secret، token، فایل یا body و اتصال MySQL با کاربر محدود و مجوز مستقل migration/backup.
+
+لغو tenant cloud یا عضویت، sessionهای SaaS و مجوز دستگاه همان scope را با security epoch لغو می‌کند. سشن‌های platform مدیر جایگزین scope نیستند و grantهای مربوط لغو می‌شوند. پس از لغو cloud، ورود مجددِ عضو هنوز مجاز فقط read/export را با نشست تازه فعال می‌کند. لغو اختیار پشتیبانی session کاربر را خاتمه نمی‌دهد و فقط grant و context مربوط را باطل می‌کند. جزئیات cache محلی و pending outbox در [سند همگام‌سازی](OFFLINE_SYNC_AND_CONFLICTS.md) است.
 
 آزمون پذیرش شامل cross-tenant ID/فهرست/خروجی، CSRF/CORS، revoke همزمان، session fixation، replay MFA، محدودیت login پشت proxy، entitlement، scope فایل، و جلوگیری از ظاهرشدن دادهٔ tenant دیگر در PWA و audit است. [مستندات امنیت Session در PHP](https://www.php.net/manual/en/session.security.php)

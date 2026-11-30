@@ -4,16 +4,23 @@
 
 | Purpose | پیش‌فرض و scope | قطع دسترسی |
 |---|---|---|
-| `cloud_sync` | خاموش. اجازهٔ ارسال دادهٔ SaaS در tenant مجاز؛ جدا از onboarding محلی. هر دادهٔ قدیمی علی از مسیر خارج است | توقف push/pull و revoke token مرتبط. retention/export و درخواست حذف طبق سیاست مصوب. |
+| `cloud_service` | پیش از ثبت اولین سند ابری، مالک tenant شرایط و پردازش ضروری SaaS را با نسخهٔ notice می‌پذیرد. پردازش عملیاتی شامل ذخیره و sync مجاز و backup است. scope پشتیبانی از آن ناشی نمی‌شود. | در لغو سراسری، وضعیت `paused_read_only`، توقف sync/write، revoke session/دستگاه و لغو grantهای پشتیبانی. |
 | `admin_view` | خاموش. scope دستهٔ داده، tenant، پروندهٔ پشتیبانی و بازهٔ زمانی مشخص. دسترسی account management جدای PII تجاری است | توقف مشاهدهٔ جدید و لغو grant مرتبط. Audit و اعلان باقی بمانند. |
 | `admin_edit` | خاموش. رویداد و scope مجزا از view. ویرایش با محدودیت permission و policy لازم دارد | همهٔ grantهای ویرایش با revoke یا انقضا بی‌اثر شوند. |
 
-رضایت‌های Admin به دادهٔ موجود روی سرور و scope مجاز محدودند. رضایت sync به تنهایی مجوز پشتیبانی نمی‌دهد. consent مستقل edit به‌تنهایی دادهٔ گسترده‌ای برای view باز نمی‌کند. اگر workflow برای اصلاح نیاز به preview دارد، هر دو اختیار لازم‌اند. `consent_events` تاریخچهٔ append-only با tenant، subject user، actor، purpose، scope، notice version/hash، ثبت UTC، grant/revoke و request id است. در transaction از state آخر خوانده شده و روی commit فرمان دوباره سنجیده شود. برای داده‌های مشترک tenant، مالکِ مجاز و قواعد نمایندگی user و پوشش دستهٔ داده قبل از G3 تعریف شوند.
+اگر workflow اصلاح به preview نیاز دارد، هر دو اختیار view/edit لازم‌اند. owner معتبر tenant اختیارها را در scope مجاز اعطا یا لغو می‌کند. نقش مشتری نهایی، مالی و ادمین از نظر مجوز جدا می‌مانند. `cloud_service_events` و `consent_events` تاریخچهٔ append-only با tenant، subject، actor، purpose، scope، notice version/hash، UTC، grant/revoke و request ID هستند. state آخر هنگام عمل و در commit دوباره سنجیده می‌شود.
+
+| سناریو | دسترسی و داده |
+|---|---|
+| sync دستگاه خاموش شود | push/pull و replay همان دستگاه متوقف و مجوز sync آن لغو شود. سایر دستگاه‌ها و دادهٔ سرور باقی بمانند. عملیات دستیِ صریح و آنلاین در صورت tenant فعال و مجوز مناسب مجاز است. |
+| مالک پردازش ابری tenant را متوقف کند | tenant SaaS فقط‌خواندنی است و به local-only تبدیل نمی‌شود. write و bootstrap/push/pull مسدود شوند. نشست‌ها و device capabilities در scope tenant باطل شوند. بعد از ورود مجدد، اعضای مجاز فقط read/export دارند. |
+| بازفعال‌سازی | پذیرش صریح notice جاری، ورود و مجوز دستگاه جدید. اختیار پشتیبانی باید دوباره اعطا شود. صف محلی پس از احراز مجدد و تأیید صریح کاربر بازبینی شود. |
+| export یا حذف | مالک verified با step-up می‌تواند export tenant در قالب مستند و لینک یک‌بارمصرف کوتاه‌عمر بگیرد. سقف retention، grace period و قالب نهایی به تصویب مالک سرویس نیاز دارد. حذف، یک درخواست ثبت‌شده و تأییدشده پس از فرصت export، بررسی hold/الزام نگهداری و انقضای دوره است. revoke عادی حذف فوری ایجاد نمی‌کند. زمان حذف اصل و پایان چرخهٔ backup ثبت و به مالک اطلاع داده شود. |
 
 ## فرایند Admin
 
-MFA اجباری برای حساب platform. مسیر بازیابی MFA با actor تأییدکننده، step-up و session revocation. نقش‌های حساب و اشتراک، مشاهده، ویرایش و audit تفکیک شوند. دسترسی موقت با دلیل، case و scope، TTL کم و step-up تازه. در عملیات حساس تأیید نفر دوم. مدیریت حساب یا پلن اجازهٔ مشاهدهٔ فاکتور و اطلاعات تماس ایجاد نمی‌کند. UI کاربر نسخهٔ اطلاعیه، اختیارها، revoke، گزارش دسترسی و اعلان موردی را نشان دهد.
+MFA اجباری برای حساب platform. مسیر بازیابی MFA با actor تأییدکننده، step-up و session revocation. نقش‌های حساب و اشتراک، مشاهده، ویرایش و audit تفکیک شوند. grant در یک support case ثبت می‌شود و حالت‌های requested، approved، revoked و expired دارد. درخواست شامل tenant، scope دسته/رکورد، purpose، دلیل و TTL حداکثر ۳۰ دقیقه است. approver جدا از درخواست‌کننده با MFA تازه و اختیار scope تصمیم می‌گیرد. فقط نشست درخواست‌کنندهٔ همان case و دارای step-up تازه می‌تواند grant approved را به کار ببرد. بستن case، revoke رضایت، pause tenant، revoke session یا انقضا فوراً grant را مسدود می‌کند. مدیریت حساب یا پلن دسترسی به فاکتور ایجاد نمی‌کند. UI کاربر وضعیت و تاریخچهٔ مجوز و اعلان موردی را ارائه می‌کند.
 
-ویرایش عمومی بر اساس allowlist و optimistic version است و before/after حداقلی ثبت می‌شود. دادهٔ قطعی مالی با adjustment، reversal یا void از مسیر دامنه اصلاح می‌شود. audit کاربری که اقدام و تأیید کرده، tenant، reason، policy، scope، زمان، outcome و request ID دارد. log بدون payload کامل و secret است. write مسیر audit ممنوعیت UPDATE/DELETE داشته باشد و مقصد مستقل برای تشخیص دستکاری تعریف شود. شکست audit در عمل ممتاز باید عمل را fail-closed کند. اطلاع‌رسانی پس از commit از outbox قابل retry ارسال شود.
+هر read حساس با پیش‌شرط ممیزی و هر write با audit در همان تراکنش اجرا می‌شود. before/after فقط فیلد تغییرکرده و redactشده را ثبت کند. رویداد actor/approver، tenant، case/grant، reason، scope، زمان، outcome و request ID دارد. هر read/edit موفق یک اعلان در outbox ثبت می‌کند. برای read، ثبت audit و enqueue پیش از ارسال پاسخ و به‌صورت اتمیک لازم است. شکست ممیزی، عمل ممتاز را fail-closed می‌کند. ویرایش عادی allowlist و optimistic version دارد. اصلاح مالی بعد از تصویب سیاست مالک فقط با فرمان adjustment/reversal/void و پیوند به سند اصلی و تأیید جدا مجاز است. مستقیم در جدول مالی تغییر ایجاد نمی‌شود.
 
 لغو و retention backup باید با مالک تصویب شود. restore قدیمی نباید grant لغوشده را برگرداند. پس از restore، consent/revoke و مجوزها پیش از بازکردن ترافیک reconcile شوند. آزمون هر ترکیب سه consent، revocation حین کار، scope دسترسی، مالی append-only و عدم انتشار اطلاعات اضافه در رخداد ضروری است.

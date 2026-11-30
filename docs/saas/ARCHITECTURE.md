@@ -11,7 +11,11 @@
 | Admin | UI خصوصی با نشست جدا و MFA. مدیریت حساب و اشتراک از مشاهدهٔ دادهٔ تجاری جداست. عملیات پشتیبانی با consent، نقش، scope و audit تأیید می‌شود. |
 | کار برنامه‌ریزی‌شده | Cron/CLI برای backup، purge کنترل‌شده و ارسال اعلان از outbox در batchهای کوچک. قفل job مانع اجرای هم‌پوشان است و شکست/تأخیر گزارش می‌شود. |
 
-معماری یک modular monolith در آغاز است. HTTP و CLI سرویس‌های مشترک دامنه را صدا می‌زنند. بخش `public_html/anbar` فقط فایل‌های عمومی و entrypoint را سرو کند. مسیر خصوصی، فضای cache، محدودیت API/cron و سازگاری rewrite/WAF باید در staging تأیید شوند. پنل Admin در مبدأ مجزا با TLS و cookie میزبان‌محور ترجیح دارد و نیازمند تأیید دامنه و میزبانی جداگانه است. تا تصمیم مالک هیچ دامنه‌ای ایجاد نشود.
+معماری یک modular monolith است. HTTP و CLI سرویس‌های مشترک دامنه را صدا می‌زنند و `public_html/anbar` فقط فایل عمومی و entrypoint را سرو می‌کند. در پایلوت cPanel، انتخاب پیشنهادی Admin هم‌مبدأ در `https://anbar.parvizbahrami.ir/admin/` با API در `/admin/api/v1`، realm و session policy مستقل و MFA است. میزبان مجزا در برابر XSS هم‌مبدأ جداسازی واقعی مرورگر می‌دهد و اگر CSP/جداسازی staging یا مدل تهدید عبور نکند، تصمیم جداگانهٔ مالک است. هیچ دامنه یا DNS جدید برای پایلوت لازم نیست.
+
+### وضعیت سرویس ابری
+
+پردازش لازم برای اجرای SaaS تحت شرایط شفاف سرویس ثبت می‌شود. برای tenant فعال، سرور مرجع موجودی و اسناد است. خاموش‌کردن sync برای یک دستگاه، sync را همان‌جا متوقف می‌کند و وضعیت tenant یا دادهٔ سرور تغییر نمی‌کند. لغو استفادهٔ ابری در سطح tenant، حساب SaaS را **فقط‌خواندنی** می‌کند، sync و write را می‌بندد و پس از احراز مجدد، خواندن و export مجاز را حفظ می‌کند. کاربر به DB legacy یا حالت local-only خودکار برنمی‌گردد. مشاهده و ویرایش پشتیبانی دو اختیار اختیاری و جدا هستند. جدول وضعیت و سیاست نگهداری در [رضایت و کنترل Admin](ADMIN_CONSENT_AND_AUDIT.md) تعریف شده است.
 
 ## خط مبنای داده و انتشار
 
@@ -26,8 +30,10 @@
 | ۱ | تکمیل شواهد G0 و ADR؛ تنظیم نمونهٔ repo و CI محلی | PHP/PDO، InnoDB، محدودهٔ secrets، عزل staging و مجوز DB staging ثبت شده باشند. |
 | ۲ | migration نسخه‌دار، tenant key/FK، seed تست مجزا، clock و محاسبهٔ دقیق IRR | نصب از schema خالی، تست قیود cross-tenant، تشخیص MyISAM و عدم ورود fixture به تولید. |
 | ۳ | API پایه، auth context و policy deny-by-default، tenant membership و entitlement enforcement | درخواست بدون مجوز، tenant دیگر، تمدید/انقضا و replay همگی منطبق با قرارداد. تا G3 دسترسی end-user فعال نشود. |
-| ۴ | کاتالوگ و فرمان‌های تراکنشی خرید/فروش/مرجوعی/پرداخت/چک | تست rollback بین stock و finance، فروش هم‌زمان، double-payment، چک دسته‌ای و محاسبات IRR. |
+| ۴ | کاتالوگ، تغییرات موجودی در سطح lot، فرمان‌های خرید/فروش/مرجوعی/پرداخت/چک و دفتر عملیاتی مشتری | نخست fixtures قواعد D01–D20، سپس آزمون rollback و همزمانی روی InnoDB. موجودی از حرکت‌ها بازسازی شود و گزارش مبلغ با قواعد legacy مقایسه شود. |
 | ۵ | change feed و sync، outbox PWA و محدودکردن cache worker | bootstrap سازگار، چند دستگاه، نمایش تعارض، retry بدون duplicate و عدم انتقال IndexedDB قدیمی. |
 | ۶ | قرارداد و hooks consent، audit و notification برای G3 | دادهٔ synthetic، audit قابل بررسی و کنترل Admin و revoke به‌صورت fail-closed. |
 
 G3 برای ورود واقعی، MFA، رضایت و پنل ادمین است. G4 گیت backup، restore، امنیت، موبایل و ظرفیت را می‌بندد. G5 با تأیید مستقل مالک انتشار می‌دهد. ایجاد credential، دیتابیس، migration، DNS و deploy در این PR انجام نمی‌شوند.
+
+قبل از نوشتن PHP در G2، مالک تصمیم‌های مانع در [فهرست تصمیم‌ها](DECISIONS_REQUIRED.md) و شواهد G0 را تأیید کند. نخستین خروجی G2 در staging مصوب، migration خالی InnoDB و قراردادهای parity است. قرارداد wire از [OpenAPI](openapi.yaml) و منطق پذیرش از [قواعد دامنه](DOMAIN_RULES.md) گرفته می‌شود.
