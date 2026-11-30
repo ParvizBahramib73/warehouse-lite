@@ -30,7 +30,7 @@ jobs:
           MYSQL_ROOT_HOST: '%'
           MYSQL_DATABASE: anbar_test_migrations
         ports:
-          - 3306/tcp
+          - 33060:3306
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -psynthetic-ci-only"
           --health-interval=10s
@@ -39,7 +39,7 @@ jobs:
     env:
       ANBAR_ENV: test
       ANBAR_DB_HOST: 127.0.0.1
-      ANBAR_DB_PORT: ${{ job.services.mysql.ports[3306] }}
+      ANBAR_DB_PORT: 33060
       ANBAR_DB_USER: root
       ANBAR_DB_PASSWORD: synthetic-ci-only
       ANBAR_DB_NAME: anbar_test_migrations
