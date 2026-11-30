@@ -15,13 +15,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: backend-${{ github.ref }}
+  group: backend-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   mysql:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     services:
       mysql:
         image: mysql:8.0.46
@@ -69,7 +72,7 @@ jobs:
           PHP
       - name: PHP syntax, exact domain fixtures and host-probe safety
         run: |
-          rg --files backend -g '*.php' -0 | xargs -0 -n 1 php -l
+          find backend -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
           php backend/tests/domain.php
           php backend/ops/tests/runtime-probe-test.php
       - name: Migrations, advisory lock, interruption, checksums and drift
@@ -82,6 +85,22 @@ jobs:
         env:
           ANBAR_DB_NAME: anbar_test_privileges
         run: php backend/tests/privileges.php
+      - name: Restore a consistent synthetic dump into a separate empty database
+        env:
+          ANBAR_DB_NAME: anbar_test_integration
+          ANBAR_MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          umask 077
+          trap 'rm -f -- "$RUNNER_TEMP/anbar-synthetic.sql"' EXIT
+          php backend/tests/restore.php assert-empty
+          docker exec -e MYSQL_PWD="$ANBAR_DB_PASSWORD" "$ANBAR_MYSQL_CONTAINER" \
+            mysqldump --user=root --single-transaction --set-gtid-purged=OFF \
+            --no-tablespaces --skip-add-drop-table --hex-blob --default-character-set=utf8mb4 \
+            anbar_test_integration > "$RUNNER_TEMP/anbar-synthetic.sql"
+          test -s "$RUNNER_TEMP/anbar-synthetic.sql"
+          docker exec -i -e MYSQL_PWD="$ANBAR_DB_PASSWORD" "$ANBAR_MYSQL_CONTAINER" \
+            mysql --user=root --default-character-set=utf8mb4 anbar_test_restore < "$RUNNER_TEMP/anbar-synthetic.sql"
+          php backend/tests/restore.php verify
       - name: Legacy PWA, domain parity and build regression
         run: |
           npm test

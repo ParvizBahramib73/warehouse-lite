@@ -99,6 +99,7 @@ $faulted = new InventoryService($pdo, static function (string $point): void {
     if ($point === 'after_movements') { throw new RuntimeException('SYNTHETIC_FAILURE_AFTER_MOVEMENTS'); }
 });
 $failure = $test->rejects(fn()=> $faulted->purchase($contextA, Uuid::create(), $purchase), 'injected purchase failure after stock moves rolls back', RuntimeException::class);
+if ($failure->getMessage() !== 'SYNTHETIC_FAILURE_AFTER_MOVEMENTS') { throw $failure; }
 $test->same($failure->getMessage(), 'SYNTHETIC_FAILURE_AFTER_MOVEMENTS', 'purchase fault hook was actually reached');
 $test->same(snapshot($pdo), $before, 'purchase rollback includes lines/lots/prices/balances/audit/idempotency');
 $badCheque = $purchase;
@@ -119,6 +120,7 @@ $sale = saleCommand($a, $p, '2', '100');
 $sale['lines'][] = ['product_id'=>$p,'unit_code'=>'piece','quantity'=>'1'];
 $before = snapshot($pdo);
 $failure = $test->rejects(fn()=> $faulted->sale($contextA, Uuid::create(), $sale), 'injected sale failure after movements rolls back', RuntimeException::class);
+if ($failure->getMessage() !== 'SYNTHETIC_FAILURE_AFTER_MOVEMENTS') { throw $failure; }
 $test->same($failure->getMessage(), 'SYNTHETIC_FAILURE_AFTER_MOVEMENTS', 'sale fault hook was actually reached');
 $test->same(snapshot($pdo), $before, 'sale rollback includes sequence/receipt/allocations/journals/audit');
 $tooMuch = $sale;

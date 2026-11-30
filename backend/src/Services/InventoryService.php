@@ -137,13 +137,13 @@ final class InventoryService
                     $allocations[] = ['id'=>Uuid::create(),'product_id'=>$productId,'lot_id'=>$allocation['lot_id'],'allocation_order'=>$index + 1,'quantity_base'=>$allocation['quantity_base'],'cost_irr'=>$allocation['acquisition_cost']];
                 }
             }
-            $sequence = Sql::one($this->pdo, "SELECT last_value FROM invoice_sequences WHERE tenant_id=? AND business_date=? AND document_type='sale' FOR UPDATE", [$tenant,$today]);
+            $sequence = Sql::one($this->pdo, "SELECT `last_value` FROM invoice_sequences WHERE tenant_id=? AND business_date=? AND document_type='sale' FOR UPDATE", [$tenant,$today]);
             $next = Amount::add($sequence['last_value'] ?? '0', '1');
             if (Amount::compare($next, '999999') > 0) {
                 throw new Problem('SEQUENCE_EXHAUSTED', 409, 'Daily invoice sequence limit reached.');
             }
             if ($sequence) {
-                Sql::run($this->pdo, "UPDATE invoice_sequences SET last_value=? WHERE tenant_id=? AND business_date=? AND document_type='sale'", [$next,$tenant,$today]);
+                Sql::run($this->pdo, "UPDATE invoice_sequences SET `last_value`=? WHERE tenant_id=? AND business_date=? AND document_type='sale'", [$next,$tenant,$today]);
             } else {
                 Sql::insert($this->pdo, 'invoice_sequences', ['tenant_id'=>$tenant,'business_date'=>$today,'document_type'=>'sale','last_value'=>$next]);
             }
