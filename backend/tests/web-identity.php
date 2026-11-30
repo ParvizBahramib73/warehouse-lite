@@ -21,7 +21,9 @@ $origin = 'https://staging.example.test';
 $tls = ['HTTPS' => 'on', 'HTTP_ORIGIN' => $origin, 'CONTENT_TYPE' => 'application/json', 'REMOTE_ADDR' => '192.0.2.1'];
 $user = 'fixture_identity_'.bin2hex(random_bytes(6));
 $secret = bin2hex(random_bytes(24));
-$account = $pdo->quote($user)."@'localhost'";
+// The isolated Docker service sees the runner's bridge address. Only this
+// temporary fixture account needs the same host scope as privileges.php.
+$account = $pdo->quote($user)."@'%'";
 $runtime = $settings->database;
 $app = new Application(fn () => new Settings('test', $runtime, [...$runtime, 'user' => $user, 'password' => $secret], $origin));
 $request = static fn (string $method, string $path, array $server = [], array $cookies = [], string $body = '') => $app->handle($method, '/api/v1/'.$path, $server, $cookies, $body);
@@ -37,7 +39,8 @@ $suite->same($request('GET', 'ready')['status'], 503, 'readiness rejects release
 $pdo->exec('CREATE USER '.$account.' IDENTIFIED BY '.$pdo->quote($secret));
 try {
     $grantSql = file_get_contents(dirname(__DIR__).'/database/identity-grants.example.sql');
-    $grantSql = str_replace(['__ANBAR_DATABASE__', '__ANBAR_IDENTITY_USER__'], [$runtime['name'], $user], $grantSql);
+    $grantSql = str_replace(['__ANBAR_DATABASE__', '__ANBAR_IDENTITY_USER__', "@'localhost'"],
+        [$runtime['name'], $user, "@'%'"], $grantSql);
     foreach (explode(';', trim($grantSql, "\r\n;")) as $grant) {
         $pdo->exec($grant);
     }
