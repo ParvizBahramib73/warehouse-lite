@@ -1,0 +1,8 @@
+# Append to the staging docroot's existing .htaccess. Preserve Directory Privacy.
+# Use the actual absolute locations and enumerate ALL account document roots.
+SetEnv ANBAR_BACKEND_DIR "/ABSOLUTE/PRIVATE/releases/current/backend"
+SetEnv ANBAR_CONFIG_FILE "/ABSOLUTE/PRIVATE/web-config.php"
+SetEnv ANBAR_PUBLIC_ROOTS '["/ABSOLUTE/LIVE_DOCROOT","/ABSOLUTE/ANBAR_DOCROOT","/ABSOLUTE/STAGING_DOCROOT"]'
+
+RewriteEngine On
+RewriteRule ^api/v1(?:/|$) api/index.php [END]
