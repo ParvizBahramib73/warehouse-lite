@@ -51,7 +51,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, bcmath, openssl, mbstring, intl, curl, fileinfo, :sodium
+          extensions: pdo_mysql, bcmath, openssl, mbstring, intl, curl, fileinfo
           coverage: none
       - uses: actions/setup-node@v4
         with:
@@ -89,8 +89,8 @@ jobs:
       - name: Account lifecycle, tenant identity, devices and readiness
         env:
           ANBAR_DB_NAME: anbar_test_web_identity
-          ANBAR_TEST_WITHOUT_SODIUM: '1'
-        run: php backend/tests/web-identity.php
+          ANBAR_TEST_WITHOUT_SECRETBOX: '1'
+        run: php -d disable_functions=sodium_crypto_secretbox,sodium_crypto_secretbox_open backend/tests/web-identity.php
       - name: Restore a consistent synthetic dump into a separate empty database
         env:
           ANBAR_DB_NAME: anbar_test_integration

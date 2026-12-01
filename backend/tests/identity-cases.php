@@ -14,6 +14,10 @@ $key = hex2bin($mailKey);
 if (getenv('ANBAR_TEST_WITHOUT_SODIUM') === '1') {
     $suite->check(!extension_loaded('sodium'), 'this identity run actually excludes sodium');
 }
+if (getenv('ANBAR_TEST_WITHOUT_SECRETBOX') === '1') {
+    $suite->check(!function_exists('sodium_crypto_secretbox') && !function_exists('sodium_crypto_secretbox_open'),
+        'this identity run excludes both Secretbox functions');
+}
 $cipher = new OutboxCipher($key);
 $rowId = Uuid::create();
 $challengeDigest = random_bytes(32);

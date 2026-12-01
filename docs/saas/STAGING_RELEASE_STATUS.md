@@ -24,6 +24,7 @@
 - `FAILED` cron واقعی در `21:03:01 UTC` نشان داد `/usr/bin/php` در محیط job پیدا نمی‌شود، پیش‌فرض cPanel PHP `8.1.35` است و باینری نسخه‌دار PHP `8.4.28` با SAPI `cli` دارد. PDO، pdo_mysql، OpenSSL، mbstring، intl، curl، fileinfo، session، bcmath و Argon2id فعال بودند. `sodium` در هر دو باینری غیرفعال بود. در اجرای 8.4، open_basedir در CLI تنظیم نشده بود. آزمون پوشهٔ خصوصی، مالکیت، فایل 0600، قفل و cleanup گذشت. job حذف و فایل‌های موقت از مسیر فعال خارج شدند.
 - `VERIFIED` phpMyAdmin روی دیتابیس خالی staging، `8.0.46-cll-lve`، MyISAM پیش‌فرض، `InnoDB TRANSACTIONS=YES` و `@@session.max_user_connections=0` را برای نشست خود نشان داد. برای اتصال PDO با حساب runtime و اعمال migration هنوز شاهد هاست وجود ندارد.
 - `HOST-REPORTED` پاسخ تیکت اعلام کرد sodium روی سرویس اشتراکی قابل فعال‌سازی نیست. صف ایمیل اکنون از OpenSSL AES-256-GCM با nonce تصادفی و tag کامل استفاده می‌کند. خواندن صف قدیمی Secretbox همچنان در محیط دارای sodium ممکن است. بررسی جدید روی هاست باید AES-256-GCM را برای Web SAPI و PHP نسخه‌دار cron جداگانه اثبات کند.
+- `PASSED` اجرای Cron در `2026-12-01 07:19:01 UTC` با PHP `8.4.28` و SAPI `cli`، حضور OpenSSL، غیرفعال‌بودن sodium، رمزنگاری/رمزگشایی AES-256-GCM و رد دست‌کاری را تأیید کرد. گزارش موقت خصوصی و job پس از بررسی جمع شدند. Web SAPI و ارسال واقعی ایمیل همچنان جداگانه نیاز به آزمون دارند.
 
 ## تصمیم استقرار و rollback
 
