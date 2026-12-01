@@ -10,7 +10,7 @@ final class RuntimeProbe
 {
     public static function collect(array $options = array())
     {
-        $required = array('PDO', 'pdo_mysql', 'openssl', 'sodium', 'mbstring', 'intl', 'curl', 'fileinfo', 'session', 'bcmath');
+        $required = array('PDO', 'pdo_mysql', 'openssl', 'mbstring', 'intl', 'curl', 'fileinfo', 'session', 'bcmath');
         $extensions = array();
         foreach ($required as $extension) {
             $extensions[$extension] = extension_loaded($extension);
@@ -19,6 +19,8 @@ final class RuntimeProbe
         $checks['php_8_4'] = PHP_VERSION_ID >= 80400 && PHP_VERSION_ID < 80500;
         $checks['integer_64_bit'] = PHP_INT_SIZE === 8;
         $checks['required_extensions'] = !in_array(false, $extensions, true);
+        $extensions['sodium'] = extension_loaded('sodium');
+        $checks['openssl_aes_256_gcm'] = self::checkOpenSsl();
         $checks['pdo_mysql_driver'] = class_exists('PDO', false) && in_array('mysql', \PDO::getAvailableDrivers(), true);
         $checks['argon2id_available'] = function_exists('password_algos') && in_array('argon2id', password_algos(), true);
         $checks['secure_random_available'] = function_exists('random_bytes');
@@ -88,6 +90,27 @@ final class RuntimeProbe
         return bcadd('9007199254740991', '1', 0) === '9007199254740992'
             && bcmul('9007199254740991', '9007199254740991', 0) === '81129638414606663681390495662081'
             && bcdiv('90071992547409925', '10', 0) === '9007199254740992';
+    }
+
+    private static function checkOpenSsl()
+    {
+        if (!function_exists('openssl_encrypt') || !function_exists('openssl_decrypt')
+            || !function_exists('openssl_get_cipher_methods') || !function_exists('openssl_cipher_iv_length')
+            || !function_exists('random_bytes') || !in_array('aes-256-gcm', openssl_get_cipher_methods(), true)
+            || openssl_cipher_iv_length('aes-256-gcm') !== 12) {
+            return false;
+        }
+        try {
+            $key = random_bytes(32);
+            $iv = random_bytes(12);
+            $tag = '';
+            $encrypted = openssl_encrypt('runtime-probe', 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'probe', 16);
+            return $encrypted !== false && strlen($tag) === 16
+                && openssl_decrypt($encrypted, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'probe') === 'runtime-probe'
+                && openssl_decrypt($encrypted, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'changed') === false;
+        } catch (\Throwable $failure) {
+            return false;
+        }
     }
 
     private static function within($path, $root)

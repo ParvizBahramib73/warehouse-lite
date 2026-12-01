@@ -20,7 +20,7 @@ try {
     $mail = new IdentityMail(Connection::open($settings, identity: true), hex2bin($settings->mailKey));
     $result = $mail->dispatch(new SmtpProvider($settings->smtp));
     fwrite(STDOUT, json_encode($result, JSON_THROW_ON_ERROR).PHP_EOL);
-    exit($result['abandoned'] > 0 || $result['retried'] > 0 ? 1 : 0);
+    exit($result['abandoned'] > 0 || $result['retried'] > 0 || $result['legacy_blocked'] > 0 ? 1 : 0);
 } catch (Throwable) {
     fwrite(STDERR, "Identity mail worker failed.\n");
     exit(1);

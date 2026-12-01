@@ -4,11 +4,28 @@ declare(strict_types=1);
 use Anbar\Database\Connection;
 use Anbar\Database\Sql;
 use Anbar\Mail\IdentityMail;
+use Anbar\Mail\OutboxCipher;
 use Anbar\Security\Uuid;
 use Anbar\Tests\FakeMailer;
 use function Anbar\Tests\concurrent;
 
 $limitedPdo = Connection::open($privateSettings, identity: true);
+$key = hex2bin($mailKey);
+if (getenv('ANBAR_TEST_WITHOUT_SODIUM') === '1') {
+    $suite->check(!extension_loaded('sodium'), 'this identity run actually excludes sodium');
+}
+$cipher = new OutboxCipher($key);
+$rowId = Uuid::create();
+$challengeDigest = random_bytes(32);
+$sealed = $cipher->seal('synthetic mail', $rowId, $challengeDigest);
+$suite->same($cipher->open($sealed, $rowId, $challengeDigest), 'synthetic mail', 'OpenSSL envelope roundtrip');
+$suite->check($sealed !== $cipher->seal('synthetic mail', $rowId, $challengeDigest), 'new encryption uses a fresh nonce');
+$tampered = substr($sealed, 0, -1) . (substr($sealed, -1) ^ "\x01");
+$suite->rejects(static fn()=> $cipher->open($tampered, $rowId, $challengeDigest), 'modified ciphertext rejected', RuntimeException::class);
+$suite->rejects(static fn()=> $cipher->open(substr($sealed, 0, 40), $rowId, $challengeDigest), 'truncated envelope rejected', RuntimeException::class);
+$suite->rejects(static fn()=> $cipher->open($sealed, Uuid::create(), $challengeDigest), 'message is bound to the outbox row', RuntimeException::class);
+$suite->rejects(static fn()=> $cipher->open($sealed, $rowId, null), 'message is bound to the challenge', RuntimeException::class);
+$suite->rejects(static fn()=> (new OutboxCipher(random_bytes(32)))->open($sealed, $rowId, $challengeDigest), 'wrong encryption key rejected', RuntimeException::class);
 $mail = new IdentityMail($limitedPdo, hex2bin($mailKey));
 $fake = new FakeMailer();
 $verifySubject = 'Anbar email verification';
@@ -172,3 +189,20 @@ $suite->same($post('auth/verification-resend',['email'=>'limited@example.test'])
 $suite->check((int)$pdo->query("SELECT COUNT(*) FROM identity_security_events WHERE event_type IN ('email_verified','tenant_created','device_revoked','session_revoked','password_reset_and_sessions_revoked')")->fetchColumn()>=7,'security events persisted for sensitive actions');
 $suite->rejects(static fn()=> $limitedPdo->query('SELECT * FROM owner_mfa'), 'identity account cannot read platform MFA', PDOException::class);
 $suite->rejects(static fn()=> $limitedPdo->query('SELECT * FROM invoices'), 'identity account cannot read business invoices', PDOException::class);
+
+$legacyId = Uuid::create();
+$legacyMessage = json_encode(['legacy@example.test','password_changed',null], JSON_THROW_ON_ERROR);
+$hasLegacy = function_exists('sodium_crypto_secretbox');
+$nonce = random_bytes(24);
+$legacy = $hasLegacy ? $nonce.sodium_crypto_secretbox($legacyMessage, $nonce, $key) : random_bytes(80);
+Sql::insert($pdo, 'identity_mail', ['id'=>$legacyId,'ciphertext'=>$legacy]);
+$stats = $mail->dispatch($fake);
+$legacyRow = Sql::one($pdo, 'SELECT ciphertext,attempts,outcome FROM identity_mail WHERE id=?', [$legacyId]);
+if ($hasLegacy) {
+    $suite->same($stats['accepted_by_transport'], 1, 'reads previous Secretbox rows when sodium is available');
+    $suite->same($legacyRow['outcome'], 'sent', 'legacy message was finalized normally');
+} else {
+    $suite->same($stats['legacy_blocked'], 1, 'unmarked rows are reported without sodium');
+    $suite->same($legacyRow, ['ciphertext'=>$legacy,'attempts'=>'0','outcome'=>null], 'blocked legacy rows are preserved without consuming a retry');
+    $suite->same($mail->dispatch($fake)['legacy_blocked'], 0, 'legacy rows are deferred to let current traffic proceed');
+}

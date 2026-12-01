@@ -6,6 +6,7 @@ namespace Anbar\Http;
 use Anbar\Config\Settings;
 use Anbar\Database\Connection;
 use Anbar\Mail\IdentityMail;
+use Anbar\Mail\OutboxCipher;
 use Anbar\Security\AccountLifecycle;
 use Anbar\Security\IdentitySessions;
 use Anbar\Security\TenantIdentity;
@@ -110,7 +111,7 @@ final readonly class IdentityEndpoints
     private function lifecycle(string $operation, Settings $settings, \PDO $pdo, array $server,
         #[\SensitiveParameter] string $body, string $ip, int &$status): array
     {
-        if ($settings->mailKey === null || !extension_loaded('sodium')
+        if ($settings->mailKey === null || !OutboxCipher::available()
             || ($settings->environment !== 'test' && $settings->smtp === null)) {
             throw new Problem('UNAVAILABLE', 503, 'Account email service is unavailable.');
         }

@@ -15,6 +15,8 @@ function checkProbe($condition, $message)
 $report = \Anbar\Ops\RuntimeProbe::collect();
 checkProbe($report['private_path_probe']['status'] === 'NOT_RUN', 'A read-only report must not run a private file test.');
 checkProbe(isset($report['extensions']['bcmath']), 'Exact-arithmetic capability must be reported.');
+checkProbe($report['extensions']['sodium'] === extension_loaded('sodium'), 'Report optional sodium availability.');
+checkProbe($report['checks']['openssl_aes_256_gcm'] === true, 'OpenSSL must pass authenticated encryption and tamper rejection.');
 checkProbe($report['checks']['php_8_4'] === (PHP_VERSION_ID >= 80400 && PHP_VERSION_ID < 80500), 'Report the actual running version.');
 checkProbe(!isset($report['environment']) && !isset($report['server']), 'No environment or server dumps.');
 $encoded = json_encode($report);

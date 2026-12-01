@@ -7,6 +7,7 @@
     "ext-pdo": "*",
     "ext-pdo_mysql": "*",
     "ext-bcmath": "*",
+    "ext-openssl": "*",
     "ext-json": "*"
   },
   "autoload": {"psr-4": {"Anbar\\": "src/"}}
