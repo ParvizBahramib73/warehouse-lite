@@ -1,0 +1,14 @@
+{
+  "name": "anbar/saas-foundation",
+  "description": "Isolated PHP/MySQL foundation; no public business API yet",
+  "type": "project",
+  "require": {
+    "php": "~8.4.0",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*",
+    "ext-bcmath": "*",
+    "ext-openssl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {"psr-4": {"Anbar\\": "src/"}}
+}

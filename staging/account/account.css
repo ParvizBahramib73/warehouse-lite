@@ -1,0 +1,27 @@
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; background: #edf2f4; color: #172e3b; font: 1rem/1.65 Tahoma, system-ui, sans-serif }
+.top { background: #182b37; color: #fff; padding: 1rem max(1rem, calc((100% - 44rem) / 2)); display: flex; justify-content: space-between; gap: 1rem }
+.top a { color: inherit; font-weight: bold }
+main { max-width: 46rem; margin-inline: auto; padding: 1.25rem 1rem 3rem }
+h1 { margin: .25rem 0 }
+h2 { font-size: 1.15rem }
+section:not([hidden]) { display: block; padding: 1rem; border: 1px solid #d5e0e5; border-radius: .75rem; background: #fff }
+section section { margin-block-start: 1rem }
+.tabs, .inline, .section-title, .row-actions { display: flex; gap: .55rem; flex-wrap: wrap; align-items: end }
+.section-title { justify-content: space-between; align-items: center }
+.tabs { margin-block-end: 1rem }
+label { display: grid; gap: .3rem; margin-block: .6rem }
+.inline label { margin: 0; flex: 1; min-inline-size: 12rem }
+input, button { font: inherit; border-radius: .4rem; border: 1px solid #597280; min-height: 2.75rem; padding: .35rem .7rem }
+input { inline-size: 100%; color: #172e3b; background: #fff }
+input[dir=ltr] { text-align: left }
+button { color: #172e3b; background: #edf2f4; cursor: pointer }
+button[type=submit], button[aria-current=true] { border-color: #145960; background: #145960; color: #fff }
+button:disabled { opacity: .6; cursor: wait }
+:focus-visible { outline: 3px solid #bf5700; outline-offset: 3px }
+#status { min-height: 2.5rem; overflow-wrap: anywhere }
+#status[data-error] { color: #922f17 }
+.rows { list-style: none; margin: .25rem 0 1rem; padding: 0 }
+.rows li { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; justify-content: space-between; border-block-end: 1px solid #d5e0e5; padding: .5rem 0; overflow-wrap: anywhere }
+.rows li:only-child[data-empty] { border: 0 }
+@media (max-width: 26rem) { .tabs button { flex: 1 1 40% } }

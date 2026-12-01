@@ -3,6 +3,8 @@ import {asInteger,asPositiveInteger,asDecimalMilli,parseBaseQuantity,lineTotal,v
 // Fresh v0.2 IRR database for the main application; never reuse the legacy toman database.
 // The earlier v0.1.8 and v0.2 preview stores are intentionally untouched.
 export const DB_NAME='warehouse-lite-v02-irr';
+const STAGING_DB_NAME='anbar-saas-staging-v1';
+const STAGING_HOST='staging-anbar.parvizbahrami.ir';
 export const DB_VERSION=2;
 export const TABLES=['products','suppliers','customers','purchases','sales','payments','movements','cheques','settings','priceHistory','returns'];
 export const DEFAULT_SETTINGS=Object.freeze({id:'main',marginBps:1000,expiryWarningDays:30,theme:'auto',businessName:'انبار من',businessPhone:'',invoiceNote:'',invoiceSize:'a5'});
@@ -13,7 +15,8 @@ function validName(s,label){const v=String(s||'').trim();if(!v||v.length>100)thr
 function phone(s){return String(s||'').trim().slice(0,25);}
 function dateInput(s,label){return validDate(String(s||''),label);}
 export function openDb(){return new Promise((resolve,reject)=>{
-  const r=indexedDB.open(DB_NAME,DB_VERSION);
+  const name=globalThis.location?.hostname===STAGING_HOST ? STAGING_DB_NAME : DB_NAME;
+  const r=indexedDB.open(name,DB_VERSION);
   r.onupgradeneeded=()=>{const db=r.result;for(const t of TABLES)if(!db.objectStoreNames.contains(t))db.createObjectStore(t,{keyPath:'id'});};
   r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>db.close();resolve(db);};
   r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('پنجره دیگر برنامه را ببندید.'));

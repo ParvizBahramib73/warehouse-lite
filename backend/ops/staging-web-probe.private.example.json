@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "token_sha256": "REPLACE_WITH_SHA256_OF_PRIVATE_RANDOM_TOKEN",
+  "issued_at": 0,
+  "expires_at": 0,
+  "remote_user": "REPLACE_WITH_EXACT_STAGING_WEBSERVER_AUTH_USER",
+  "private_directory": "/REPLACE_WITH_PRIVATE_STAGING_DIRECTORY",
+  "public_roots": [
+    "/REPLACE_WITH_ACCOUNT_PUBLIC_HTML",
+    "/REPLACE_WITH_SEPARATE_STAGING_DOCROOT"
+  ],
+  "collector_file": "/REPLACE_WITH_PRIVATE_PACKAGE_PATH/RuntimeProbe.php"
+}

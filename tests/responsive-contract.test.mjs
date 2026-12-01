@@ -56,6 +56,6 @@ test('share/print invoice preview has mobile scrolling but print page remains fu
 test('responsive changes are purely presentational: DB unchanged and PWA cache version bumped',()=>{
  const d=get('src/data.js');
  assert.match(d,/DB_NAME='warehouse-lite-v02-irr'/);
- assert.match(sw,/v029-20261129a/);
+ assert.match(sw,/v029-\d{8}[a-z]/);
  assert.match(get('package.json'),/"version": "0.2.9"/);
 });

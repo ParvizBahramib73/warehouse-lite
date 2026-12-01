@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>حساب کاربری | انبار من</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="./account.css">
+  <script type="module" src="./account.mjs"></script>
+</head>
+<body>
+  <header class="top"><a href="/">انبار من</a><span>حساب کاربری</span></header>
+  <main>
+    <h1>حساب انبار من</h1>
+    <p id="status" role="status" tabindex="-1">در حال بررسی نشست…</p>
+    <section id="guest" hidden aria-label="دسترسی به حساب">
+      <nav class="tabs" aria-label="عملیات حساب">
+        <button type="button" data-view="login">ورود</button>
+        <button type="button" data-view="register">ثبت‌نام</button>
+        <button type="button" data-view="verify">تأیید ایمیل</button>
+        <button type="button" data-view="recover">بازیابی رمز</button>
+      </nav>
+      <div id="auth-form"></div>
+    </section>
+    <section id="profile" hidden aria-label="مدیریت حساب">
+      <div class="section-title"><h2>کسب‌وکارهای من</h2><button id="logout" type="button">خروج</button></div>
+      <ul class="rows" id="tenants"></ul>
+      <p id="entitlement"></p>
+      <form id="create-tenant" class="inline">
+        <label>نام کسب‌وکار <input name="name" maxlength="100" required></label>
+        <button type="submit">ایجاد کسب‌وکار</button>
+      </form>
+      <section>
+        <div class="section-title"><h2>نشست‌ها</h2><button type="button" data-load="sessions">نمایش نشست‌ها</button></div>
+        <ul class="rows" id="sessions"></ul>
+      </section>
+      <section id="device-section" hidden>
+        <div class="section-title"><h2>دستگاه‌ها</h2><button type="button" data-load="devices">نمایش دستگاه‌ها</button></div>
+        <ul class="rows" id="devices"></ul>
+        <form id="add-device" class="inline">
+          <label>نام دستگاه <input name="label" maxlength="100" required></label>
+          <button type="submit">ثبت دستگاه</button>
+        </form>
+      </section>
+      <section id="member-section" hidden>
+        <div class="section-title"><h2>عضویت‌ها</h2><button type="button" data-load="members">نمایش عضویت‌ها</button></div>
+        <ul class="rows" id="members"></ul>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

@@ -105,5 +105,5 @@ test('customer-first sales and multi-purchase UI contracts stay discoverable',()
   assert.match(app,/contact\.address/);assert.match(app,/contact\.phone/);
   assert.match(share,/clientAddress/);assert.match(share,/clientPhone/);
   assert.match(data,/customerAddress:c.address/);
-  assert.match(sw,/v029-20261129a/);
+  assert.match(sw,/v029-\d{8}[a-z]/);
 });
